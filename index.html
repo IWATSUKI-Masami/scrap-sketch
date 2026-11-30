@@ -72,6 +72,9 @@ button{font:inherit;color:inherit;cursor:pointer}
 #stick i{position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px;border-radius:50%;background:var(--ink)}
 #fire{right:max(24px,env(safe-area-inset-right,0px));width:92px;height:92px;bottom:calc(84px + env(safe-area-inset-bottom,0px));font-size:17px;font-weight:600}
 #fire.on{background:var(--red);color:var(--card)}
+#ab{position:absolute;right:max(32px,env(safe-area-inset-right,0px));bottom:calc(190px + env(safe-area-inset-bottom,0px));width:76px;height:76px;border-radius:50%;border:2px solid var(--ink);background:rgba(245,239,224,.75);font-size:14px;font-weight:600;pointer-events:auto;touch-action:none}
+#ab.cd{opacity:.45}
+.card .ab{font-size:13px;margin-top:3px;color:var(--red)}
 #result{position:fixed;inset:0;display:grid;place-items:center;background:rgba(235,227,207,.7);padding:16px}
 #result .box{background:var(--card);border:2px solid var(--ink);padding:24px 28px;max-width:380px;width:100%;text-align:center;box-shadow:6px 6px 0 var(--ink)}
 #result h3{margin:0;font-size:36px;line-height:1.1}
@@ -96,6 +99,8 @@ button{font:inherit;color:inherit;cursor:pointer}
   <h2>コア <span>胴体・装甲</span></h2><div class="parts" id="p-core"></div>
   <h2>脚部 <span>速度・積載量</span></h2><div class="parts" id="p-legs"></div>
   <h2>右腕武装 <span>火力・射程</span></h2><div class="parts" id="p-arm"></div>
+  <h2>左腕 <span>盾・副武装</span></h2><div class="parts" id="p-left"></div>
+  <h2>肩 <span>特殊装備</span></h2><div class="parts" id="p-sh"></div>
   <div class="spec">
     <div class="name en" id="sName"></div>
     <div class="desc" id="sDesc"></div>
@@ -115,11 +120,12 @@ button{font:inherit;color:inherit;cursor:pointer}
   <canvas id="mini" width="232" height="232"></canvas>
   <div id="wave">第1波</div>
   <div class="card" id="ecard" hidden><div class="top"><b id="eName"></b><span id="eHpT"></span></div><div class="hp"><i id="eHp"></i></div><small class="en" id="eCode"></small></div>
-  <div class="card" id="pcard"><div class="top"><b>自機</b><span id="pHpT"></span></div><div class="hp"><i id="pHp"></i></div><small class="en" id="pCode"></small></div>
+  <div class="card" id="pcard"><div class="top"><b>自機</b><span id="pHpT"></span></div><div class="hp"><i id="pHp"></i></div><small class="en" id="pCode"></small><div class="ab" id="pAb" hidden></div></div>
   <div id="banner"></div>
-  <div id="help">WASD 移動 ・ マウス 照準 ・ クリック 射撃</div>
+  <div id="help">WASD 移動 ・ マウス 照準 ・ クリック 射撃 ・ 右クリック/E 肩装備</div>
   <div id="stick" hidden><i></i></div>
   <button id="fire" hidden>撃つ</button>
+  <button id="ab" hidden>ロケット</button>
 </div>
 <div id="tags" hidden></div>
 
@@ -151,17 +157,27 @@ const ARMS=[
  {id:'beam',name:'溶接光線',en:'Welder B4',wt:30,dps:170,cost:400,range:24,desc:'溶接機を改造した光線。照射し続けて焼き切る。'},
  {id:'flame',name:'火炎放射',en:'Kettle F3',wt:20,dps:280,cost:300,range:10,desc:'やかん型の燃料タンク。至近距離で最強。'},
  {id:'nail',name:'釘打ち散弾',en:'Nailer S8',wt:28,dps:290,cost:700,range:16,desc:'業務用の釘打ち機を束ねた散弾。中距離まで釘の雨を浴びせる。'}];
-const SLOTS=[['core',CORES],['legs',LEGS],['arm',ARMS]];
+const LEFTS=[
+ {id:'none',name:'なし',en:'Empty',wt:0,dps:0,cost:0,desc:'左腕は空けておく。軽さが取り柄。'},
+ {id:'shield',name:'鉄板シールド',en:'Plate S1',wt:18,dps:0,cost:200,desc:'マンホールの蓋を重ねた盾。正面からの被弾を45%減らす。'},
+ {id:'sub',name:'副機銃',en:'Twin P2',wt:15,dps:90,cost:250,desc:'小型の二連機銃。主武装と同時に撃つ。'},
+ {id:'saw',name:'回転ノコ',en:'Buzzsaw K3',wt:22,dps:220,cost:350,desc:'製材所の丸ノコ。正面の近くにいる敵を自動で切りつける。'}];
+const SHOULDERS=[
+ {id:'none',name:'なし',en:'Empty',wt:0,hp:0,cost:0,desc:'肩には何も載せない。'},
+ {id:'armor',name:'ドラム缶装甲',en:'Barrel A1',wt:25,hp:500,cost:250,desc:'中身を詰めたドラム缶を背負う。装甲 +500。'},
+ {id:'repair',name:'修理ボイラー',en:'Mender R2',wt:15,hp:0,cost:450,desc:'2.5秒被弾しないと、蒸気で装甲を毎秒30ずつ直す。'},
+ {id:'rocket',name:'ロケット箱',en:'Pepperbox R4',wt:20,hp:0,cost:500,desc:'右クリックか E で4連ロケットを発射。敵を追尾する。再装填8秒。'}];
+const SLOTS=[['core',CORES],['legs',LEGS],['arm',ARMS],['left',LEFTS],['sh',SHOULDERS]];
 function spec(c){
- const co=CORES[c.core],lg=LEGS[c.legs],ar=ARMS[c.arm];
- const load=co.wt+ar.wt,cap=lg.cap,over=load>cap;
- return {hp:co.hp+lg.hp,load,cap,over,spd:lg.spd*(over?Math.max(.45,cap/load):1),dps:ar.dps,range:ar.range,
-  name:`${co.en} / ${lg.en} / ${ar.en}`};
+ const co=CORES[c.core],lg=LEGS[c.legs],ar=ARMS[c.arm],la=LEFTS[c.left||0],sh=SHOULDERS[c.sh||0];
+ const load=co.wt+ar.wt+la.wt+sh.wt,cap=lg.cap,over=load>cap;
+ return {hp:co.hp+lg.hp+sh.hp,load,cap,over,spd:lg.spd*(over?Math.max(.45,cap/load):1),dps:ar.dps+la.dps,range:ar.range,
+  name:`${co.en} / ${lg.en} / ${ar.en}`+[la,sh].filter(p=>p.id!=='none').map(p=>' + '+p.en).join('')};
 }
 
 const hot=window.claude&&window.claude.hot;
 const boot=(d)=>{d=d||{};
-let sel=Object.assign({core:0,legs:0,arm:0},d.sel||{});
+let sel=Object.assign({core:0,legs:0,arm:0,left:0,sh:0},d.sel||{});
 SLOTS.forEach(([k,l])=>{if(!(sel[k]>=0&&sel[k]<l.length))sel[k]=0});
 let scrap=d.scrap||0,best=d.best||0,unlocked=Object.assign({},d.unlocked||{});
 const isOpen=(k,p)=>!p.cost||!!unlocked[k+':'+p.id];
@@ -305,7 +321,26 @@ function buildMech(cfg,team){
   smoke=new THREE.Object3D();smoke.position.set(0,3,1.1);torso.add(smoke);
   cyl(.05,.05,1.2,MAT.dark,.8,2.8,-1.6,torso,4);box(.5,.35,.03,flagMat,1.05,3.25,-1.6,torso);
  }
- box(.9,.5,1,MAT.rust,cw/2+.35,ch*.8,0,torso).rotation.z=-.3;
+ const la=LEFTS[cfg.left||0],sh=SHOULDERS[cfg.sh||0];let lmuzzle=null,saw=null,shMount=null;
+ if(la.id==='none')box(.9,.5,1,MAT.rust,cw/2+.35,ch*.8,0,torso).rotation.z=-.3;
+ else{const lm=new THREE.Group();lm.position.set(cw/2+.5,ch*.55,0);torso.add(lm);box(.5,.5,.6,MAT.dark,-.2,0,0,lm);
+  if(la.id==='shield'){const sg=new THREE.Group();sg.position.set(.25,-.1,.5);sg.rotation.y=-.3;lm.add(sg);
+   box(.16,1.9,1.5,MAT.iron,0,0,0,sg);box(.2,1.6,.16,MAT.rust,.05,0,.45,sg);
+   for(let i=0;i<6;i++)cyl(.07,.07,.08,MAT.brass,.1,(i%3-1)*.7,(i<3?-.55:.55),sg,6).rotation.z=Math.PI/2;
+  }else if(la.id==='sub'){box(.5,.5,.9,MAT.olive,0,0,.4,lm);[-.12,.12].forEach(x=>cyl(.07,.07,1,MAT.dark,x,.05,1.2,lm,6).rotation.x=Math.PI/2);
+   lmuzzle=new THREE.Object3D();lmuzzle.position.set(0,.05,1.8);lm.add(lmuzzle);
+  }else{box(.3,.3,1.3,MAT.iron,0,0,.55,lm);box(.45,.55,.45,MAT.rust,0,.05,1.2,lm);
+   saw=new THREE.Group();saw.position.set(.05,0,1.55);lm.add(saw);cyl(.8,.8,.06,MAT.cream,0,0,0,saw,18).rotation.z=Math.PI/2;
+   cyl(.18,.18,.12,MAT.dark,0,0,0,saw,8).rotation.z=Math.PI/2;
+   for(let i=0;i<12;i++){const a=i/12*Math.PI*2,t=box(.06,.18,.18,MAT.iron,0,Math.cos(a)*.84,Math.sin(a)*.84,saw);t.rotation.x=a}}
+ }
+ if(sh.id!=='none'){shMount=new THREE.Object3D();torso.add(shMount);
+  if(sh.id==='armor'){[-.45,.45].forEach(x=>{cyl(.42,.42,1.2,MAT.olive,x,ch*.55,-(cw/2+.3),torso,12);[.25,-.25].forEach(y=>cyl(.44,.44,.08,MAT.dark,x,ch*.55+y,-(cw/2+.3),torso,12))});shMount.position.set(0,ch,-(cw/2+.3))}
+  else if(sh.id==='rocket'){const pod=new THREE.Group();pod.position.set(cw*.28,ch+.42,-.2);torso.add(pod);box(1,.78,.95,MAT.red,0,0,0,pod);box(1.05,.1,1,MAT.dark,0,.42,0,pod);
+   for(let i=0;i<4;i++)cyl(.15,.15,.12,MAT.dark,(i%2-.5)*.45,(i<2?.17:-.17),.47,pod,8).rotation.x=Math.PI/2;shMount.position.set(cw*.28,ch+.42,.5)}
+  else{cyl(.35,.35,.95,MAT.brass,cw*.28,ch+.48,-.35,torso,10);cyl(.36,.36,.1,MAT.dark,cw*.28,ch+.95,-.35,torso,10);
+   cyl(.06,.06,.9,MAT.iron,cw*.28-.3,ch+.5,.1,torso,5).rotation.x=.9;box(.28,.28,.08,MAT.glass,cw*.28,ch+.5,.0,torso);shMount.position.set(cw*.28,ch+1.05,-.35)}
+ }
  const mount=new THREE.Group();mount.position.set(-(cw/2+.5),ch*.55,0);torso.add(mount);
  box(.5,.5,.6,MAT.dark,.2,0,0,mount);
  const muzzle=new THREE.Object3D();let spin=null;
@@ -323,7 +358,7 @@ function buildMech(cfg,team){
  }else{cyl(.42,.42,1,MAT.red,0,0,0,mount,12).rotation.x=Math.PI/2;cyl(.42,.42,.1,MAT.dark,0,0,.5,mount,12).rotation.x=Math.PI/2;
   cyl(.08,.08,.8,MAT.brass,0,.5,0,mount,6);const n=cyl(.12,.2,1.2,MAT.iron,0,0,1.1,mount,8);n.rotation.x=Math.PI/2;muzzle.position.set(0,0,1.8);}
  mount.add(muzzle);
- return {g,body,torso,legs,muzzle,spin,smoke,r:lg.r,height:torso.position.y+ch};
+ return {g,body,torso,legs,muzzle,spin,smoke,lmuzzle,saw,shMount,r:lg.r,height:torso.position.y+ch};
 }
 function animLegs(m,dt,moving,sp){
  const L=m.legs;L.phase+=dt*(moving?sp*1.1:0);const p=L.phase;
@@ -379,7 +414,7 @@ const WAVES=[2,3,3,4,4];
 
 function makeUnit(cfg,team,hpMul){
  const m=buildMech(cfg,team),s=spec(cfg);
- Object.assign(m,{cfg,team,spec:s,arm:ARMS[cfg.arm],pos:new THREE.Vector3(),vel:new THREE.Vector3(),yaw:0,aim:0,cd:0,
+ Object.assign(m,{cfg,team,spec:s,arm:ARMS[cfg.arm],la:LEFTS[cfg.left||0],sh:SHOULDERS[cfg.sh||0],acd:0,rq:0,rt:0,lcd:0,lastHit:-99,pos:new THREE.Vector3(),vel:new THREE.Vector3(),yaw:0,aim:0,cd:0,
   hp:s.hp*hpMul,max:s.hp*hpMul,alive:true,flash:0,ai:{t:0,str:1}});
  battleScene.add(m.g);return m;
 }
@@ -388,8 +423,8 @@ function spawnWave(){
  const spots=[[-24,24],[24,24],[0,26],[-26,0],[26,0],[-24,-10],[24,-10]];
  for(let i=0;i<n;i++){
   const tier=Math.min(2,Math.floor((wave-1)/2+Math.random()));
-  const cfg={core:tier,legs:(Math.random()*LEGS.length)|0,arm:(Math.random()*ARMS.length)|0};
-  const isBoss=boss&&i===0;if(isBoss)Object.assign(cfg,{core:3,legs:2,arm:1});
+  const cfg={core:tier,legs:(Math.random()*LEGS.length)|0,arm:(Math.random()*ARMS.length)|0,left:wave>=2?(Math.random()*LEFTS.length)|0:0,sh:wave>=3?(Math.random()*SHOULDERS.length)|0:0};
+  const isBoss=boss&&i===0;if(isBoss)Object.assign(cfg,{core:3,legs:2,arm:1,left:1,sh:3});
   const e=makeUnit(cfg,'enemy',(isBoss?1.6:.45+wave*.08));
   const sp=spots[(i+wave)%spots.length];e.pos.set(sp[0]+rnd(-2,2),0,sp[1]+rnd(-2,2));
   e.name=isBoss?'鉄屑王バルガ':PILOTS[(Math.random()*PILOTS.length)|0];e.boss=isBoss;
@@ -413,7 +448,7 @@ function startBattle(){
  player=makeUnit(sel,'player',1);player.pos.set(0,0,-20);player.isPlayer=true;
  makeRings();$('pCode').textContent=player.spec.name;
  mode='battle';$('garage').hidden=true;$('title').hidden=true;$('hud').hidden=false;$('tags').hidden=false;$('result').hidden=true;
- $('stick').hidden=$('fire').hidden=!isTouch;
+ $('stick').hidden=$('fire').hidden=!isTouch;$('ab').hidden=!(isTouch&&player.sh.id==='rocket');$('pAb').hidden=!['rocket','repair'].includes(player.sh.id);
  resize();waveTimer=1.2;
 }
 function endBattle(win){
@@ -438,7 +473,9 @@ function castRay(ox,oz,yaw,len,foes){
 }
 function inBox(x,z){return x<-ARENA||x>ARENA||z<-ARENA||z>ARENA||obstacles.some(b=>x>b.x0&&x<b.x1&&z>b.z0&&z<b.z1)}
 function damage(m,d,src){
- if(!m.alive)return;m.hp-=d*(m.team==='player'?1:1);m.flash=.08;
+ if(!m.alive)return;
+ if(m.la&&m.la.id==='shield'&&src&&src.pos&&src!==m){const a=Math.atan2(src.pos.x-m.pos.x,src.pos.z-m.pos.z);if(Math.abs(wrapA(a-m.aim))<1.2)d*=.55}
+ m.lastHit=clock;m.hp-=d;m.flash=.08;
  if(m.team==='enemy'&&src===player)target=m;
  if(m.hp<=0){m.alive=false;boom(m.pos.x,m.height*.6,m.pos.z,m.boss?3:2);
   if(m.team==='enemy'){earned+=m.boss?400:60+wave*20;battleScene.remove(m.g);m.tag.remove();if(target===m)target=null}
@@ -454,7 +491,7 @@ function boom(x,y,z,s){
 function puff(p,col,s,dur,vel){const m=new THREE.Mesh(sphereG,new THREE.MeshBasicMaterial({color:col,transparent:true}));m.position.copy(p);battleScene.add(m);fx.push({mesh:m,t:0,dur,kind:'puff',s,vel})}
 const beamG=new THREE.CylinderGeometry(.12,.12,1,6);beamG.rotateX(Math.PI/2);beamG.translate(0,0,.5);
 function fire(m,dt,want,foes){
- m.cd-=dt;if(m.beam)m.beam.visible=false;
+ m.wantFire=!!want&&m.alive;m.cd-=dt;if(m.beam)m.beam.visible=false;
  if(!want||!m.alive)return;
  const a=m.arm,mul=m.team==='enemy'?.42:1;m.muzzle.getWorldPosition(tmp);
  const yaw=m.aim;
@@ -490,6 +527,27 @@ function fire(m,dt,want,foes){
    if(d<a.range+f.r&&Math.abs(wrapA(Math.atan2(dx,dz)-yaw))<.4)damage(f,a.dps*mul*dt,m)}
  }
 }
+const tmp2=new THREE.Vector3();
+function bullet(pos,y,v,dmg,col,owner,foes,range,len){const sh=new THREE.Mesh(new THREE.BoxGeometry(.1,.1,len||.7),new THREE.MeshBasicMaterial({color:col}));
+ sh.position.copy(pos);sh.rotation.y=y;battleScene.add(sh);shots.push({mesh:sh,vx:Math.sin(y)*v,vy:0,vz:Math.cos(y)*v,life:range/v,dmg,owner,foes})}
+function ability(m){if(m&&m.alive&&m.sh.id==='rocket'&&m.acd<=0){m.acd=8;m.rq=4;m.rt=0}}
+function aux(m,dt,foes){
+ if(!m.alive)return;const mul=m.team==='enemy'?.42:1;
+ m.acd=Math.max(0,m.acd-dt);m.lcd-=dt;
+ if(m.la.id==='sub'&&m.wantFire&&m.lcd<=0){m.lcd=1/6;m.lmuzzle.getWorldPosition(tmp2);bullet(tmp2,m.aim+rnd(-.06,.06),50,15*mul,0xffd27a,m,foes,24)}
+ if(m.la.id==='saw'){let hit=false;
+  for(const f of foes){if(!f.alive)continue;const dx=f.pos.x-m.pos.x,dz=f.pos.z-m.pos.z,d=Math.hypot(dx,dz);
+   if(d<4.2+f.r&&Math.abs(wrapA(Math.atan2(dx,dz)-m.aim))<.65){damage(f,220*mul*dt,m);hit=true}}
+  m.saw.rotation.x+=dt*(hit?40:10);
+  if(hit&&Math.random()<dt*14){m.saw.getWorldPosition(tmp2);puff(tmp2,0xffe08a,.25,.2,new THREE.Vector3(rnd(-4,4),rnd(1,4),rnd(-4,4)))}}
+ if(m.sh.id==='repair'&&m.hp<m.max&&clock-m.lastHit>2.5){m.hp=Math.min(m.max,m.hp+30*dt);
+  if(Math.random()<dt*4){m.shMount.getWorldPosition(tmp2);puff(tmp2,0xd8ece6,.35,1,new THREE.Vector3(rnd(-.3,.3),1.6,rnd(-.3,.3)))}}
+ if(m.rq>0){m.rt-=dt;if(m.rt<=0){m.rt=.14;m.rq--;m.shMount.getWorldPosition(tmp2);
+  const y=m.aim+rnd(-.25,.25),r=new THREE.Mesh(new THREE.BoxGeometry(.24,.24,.8),new THREE.MeshBasicMaterial({color:0xc9553a}));
+  r.position.copy(tmp2);r.rotation.y=y;battleScene.add(r);
+  shots.push({mesh:r,vx:Math.sin(y)*22,vy:0,vz:Math.cos(y)*22,life:1.8,dmg:110*mul,splash:3.5,rocket:true,owner:m,foes});
+  puff(tmp2,0xffc070,.45,.15);if(m.isPlayer)sfx('thump')}}
+}
 function moveUnit(m,dt,mx,mz){
  const len=Math.hypot(mx,mz),sp=m.spec.spd*(m.isPlayer?1:.75);
  const tx=len>.05?mx/len*sp*Math.min(1,len):0,tz=len>.05?mz/len*sp*Math.min(1,len):0;
@@ -513,14 +571,16 @@ function aiThink(e,dt){
  const ty=Math.atan2(dx,dz);e.aim+=wrapA(ty-e.aim)*Math.min(1,dt*2.5);e.tgt=player.pos;
  moveUnit(e,dt,mx,mz);
  fire(e,dt,player.alive&&d<e.arm.range+1&&Math.abs(wrapA(ty-e.aim))<.25,[player]);
+ aux(e,dt,[player]);if(e.sh.id==='rocket'&&player.alive&&d<26&&Math.random()<dt*.6)ability(e);
 }
 
 /* ---------- input ---------- */
-addEventListener('keydown',e=>{keys[e.code]=true});addEventListener('keyup',e=>{keys[e.code]=false});
+addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='KeyE'&&mode==='battle')ability(player)});addEventListener('keyup',e=>{keys[e.code]=false});
 addEventListener('blur',()=>{for(const k in keys)keys[k]=false;firing=false});
 let drag=null,spinV=.25;
 canvas.addEventListener('pointermove',e=>{mouse.set(e.clientX/VW*2-1,-(e.clientY/VH)*2+1);if(drag!==null&&mode==='garage'){turn.rotation.y+=(e.clientX-drag)*.01;drag=e.clientX}});
-canvas.addEventListener('pointerdown',e=>{initAudio();if(mode==='garage'){drag=e.clientX;spinV=0}else if(mode==='battle'&&!isTouch&&e.button===0)firing=true});
+canvas.addEventListener('pointerdown',e=>{initAudio();if(mode==='garage'){drag=e.clientX;spinV=0}else if(mode==='battle'&&!isTouch){if(e.button===0)firing=true;else if(e.button===2)ability(player)}});
+canvas.addEventListener('contextmenu',e=>e.preventDefault());
 addEventListener('pointerup',()=>{drag=null;if(!isTouch)firing=false});
 {const st=$('stick'),knob=st.firstElementChild;let id=null;
  const upd=e=>{const r=st.getBoundingClientRect(),x=e.clientX-r.left-r.width/2,y=e.clientY-r.top-r.height/2,l=Math.min(1,Math.hypot(x,y)/(r.width/2)),a=Math.atan2(y,x);
@@ -529,7 +589,8 @@ addEventListener('pointerup',()=>{drag=null;if(!isTouch)firing=false});
  st.addEventListener('pointermove',e=>{if(e.pointerId===id)upd(e)});
  const end=e=>{if(e.pointerId===id){id=null;touchMove={x:0,y:0};knob.style.transform=''}};st.addEventListener('pointerup',end);st.addEventListener('pointercancel',end);
  const fb=$('fire');fb.addEventListener('pointerdown',e=>{try{fb.setPointerCapture(e.pointerId)}catch(_){}firing=true;fb.classList.add('on');initAudio()});
- const fe=()=>{firing=false;fb.classList.remove('on')};fb.addEventListener('pointerup',fe);fb.addEventListener('pointercancel',fe);}
+ const fe=()=>{firing=false;fb.classList.remove('on')};fb.addEventListener('pointerup',fe);fb.addEventListener('pointercancel',fe);
+ $('ab').addEventListener('pointerdown',e=>{e.preventDefault();initAudio();ability(player)});}
 $('go').onclick=()=>{initAudio();if(!lockedSel().length)startBattle()};$('rB').onclick=toGarage;
 
 /* ---------- sound ---------- */
@@ -548,9 +609,9 @@ function partBtns(el,list,key){el.innerHTML='';list.forEach((p,i)=>{const b=docu
  b.onclick=()=>{sel[key]=i;lastDesc=p.desc;lastSlot=key;save();rebuildPreview();renderGarage()};el.appendChild(b)})}
 function bar(id,v,max,txt){$('b'+id).style.width=clamp(v/max*100,0,100)+'%';$('v'+id).textContent=txt}
 function renderGarage(){
- partBtns($('p-core'),CORES,'core');partBtns($('p-legs'),LEGS,'legs');partBtns($('p-arm'),ARMS,'arm');
+ partBtns($('p-core'),CORES,'core');partBtns($('p-legs'),LEGS,'legs');partBtns($('p-arm'),ARMS,'arm');partBtns($('p-left'),LEFTS,'left');partBtns($('p-sh'),SHOULDERS,'sh');
  const s=spec(sel);$('sName').textContent=s.name;$('sDesc').textContent=lastDesc;
- bar('Hp',s.hp,3200,s.hp);bar('Load',s.load,s.cap,`${s.load} / ${s.cap}`);bar('Spd',s.spd,11,s.spd.toFixed(1)+' m/s');bar('Dps',s.dps,300,s.dps+' /秒');bar('Rng',s.range,34,s.range+' m');
+ bar('Hp',s.hp,3200,s.hp);bar('Load',s.load,s.cap,`${s.load} / ${s.cap}`);bar('Spd',s.spd,11,s.spd.toFixed(1)+' m/s');bar('Dps',s.dps,500,s.dps+' /秒');bar('Rng',s.range,34,s.range+' m');
  $('bLoad').style.background=s.over?'var(--red)':'';
  $('sWarn').textContent=s.over?`過積載 +${s.load-s.cap}: 速度が落ちている`:'';
  const locked=lockedSel(),ub=$('unlock');
@@ -574,6 +635,8 @@ function drawMini(){const S=232,k=S/2/(ARENA+4),c=mini;c.clearRect(0,0,S,S);c.sa
  c.fillStyle='#a8402c';enemies.forEach(e=>{if(e.alive){c.beginPath();c.arc(e.pos.x*k,e.pos.z*k,e.boss?7:5,0,7);c.fill()}});
  c.save();c.translate(player.pos.x*k,player.pos.z*k);c.rotate(-player.aim);c.fillStyle='#2f261e';c.beginPath();c.moveTo(0,10);c.lineTo(-6,-6);c.lineTo(6,-6);c.fill();c.restore();c.restore()}
 function hud(){
+ if(player.sh.id==='rocket'){const r=player.acd>0;$('pAb').textContent=r?`ロケット 再装填中 ${player.acd.toFixed(1)}秒`:(isTouch?'ロケット 発射可能':'ロケット 発射可能（右クリック / E）');$('ab').classList.toggle('cd',r)}
+ else if(player.sh.id==='repair')$('pAb').textContent=player.hp>=player.max?'修理ボイラー 待機中':(clock-player.lastHit>2.5?'修理ボイラー 修理中':'修理ボイラー 被弾中は停止');
  $('pHp').style.width=clamp(player.hp/player.max*100,0,100)+'%';$('pHpT').textContent=`${Math.max(0,Math.ceil(player.hp))} / ${player.max|0}`;
  const t=target&&target.alive?target:null;$('ecard').hidden=!t;
  if(t){$('eName').textContent=t.name;$('eHpT').textContent=`${Math.ceil(t.hp)} / ${t.max|0}`;$('eHp').style.width=t.hp/t.max*100+'%';$('eCode').textContent=t.spec.name}
@@ -603,7 +666,7 @@ function step(dt){
     else if(Math.hypot(mx,mz)>.1)aimPt.set(player.pos.x+mx*10,0,player.pos.z+mz*10);}
    else{ray.setFromCamera(mouse,camera);ray.ray.intersectPlane(ground,aimPt)}
    const ty=Math.atan2(aimPt.x-player.pos.x,aimPt.z-player.pos.z);player.aim+=wrapA(ty-player.aim)*Math.min(1,dt*10);
-   moveUnit(player,dt,mx,mz);fire(player,dt,firing,enemies);
+   moveUnit(player,dt,mx,mz);fire(player,dt,firing,enemies);aux(player,dt,enemies);
   }else if(player.beam)player.beam.visible=false;
   enemies.forEach(e=>{if(e.alive)aiThink(e,dt);else if(e.beam)e.beam.visible=false});
   for(let i=0;i<enemies.length;i++)for(let j=i+1;j<enemies.length;j++){const a=enemies[i],b=enemies[j];if(!a.alive||!b.alive)continue;const dx=a.pos.x-b.pos.x,dz=a.pos.z-b.pos.z,d=Math.hypot(dx,dz),r=a.r+b.r;if(d<r&&d>0){a.pos.x+=dx/d*(r-d)/2;a.pos.z+=dz/d*(r-d)/2;b.pos.x-=dx/d*(r-d)/2;b.pos.z-=dz/d*(r-d)/2}}
@@ -615,7 +678,13 @@ function step(dt){
  }
  for(let i=shots.length-1;i>=0;i--){const s=shots[i],p=s.mesh.position;s.life-=dt;
   if(s.g)s.vy-=s.g*dt;p.x+=s.vx*dt;p.y+=s.vy*dt;p.z+=s.vz*dt;let dead=s.life<=0;
-  if(s.splash){if(p.y<=0||inBox(p.x,p.z)&&p.y<6){dead=true;boom(p.x,Math.max(.5,p.y),p.z,1.5);
+  if(s.rocket){let best=null,bd=30;for(const f of s.foes){if(!f.alive)continue;const d=Math.hypot(f.pos.x-p.x,f.pos.z-p.z);if(d<bd){bd=d;best=f}}
+   const sp=Math.hypot(s.vx,s.vz);let h=Math.atan2(s.vx,s.vz);
+   if(best){const want=Math.atan2(best.pos.x-p.x,best.pos.z-p.z),df=wrapA(want-h);if(Math.abs(df)<1.4)h+=clamp(df,-2.6*dt,2.6*dt)}
+   s.vx=Math.sin(h)*sp;s.vz=Math.cos(h)*sp;s.vy=(1.6-p.y)*1.5;s.mesh.rotation.y=h;
+   if(Math.random()<.7)puff(p,0x9a928a,.28,.5);
+   if(s.life<=0||s.foes.some(f=>f.alive&&Math.hypot(f.pos.x-p.x,f.pos.z-p.z)<f.r+.3))s.blast=true}
+  if(s.splash){if(p.y<=0||inBox(p.x,p.z)&&p.y<6||s.blast){dead=true;boom(p.x,Math.max(.5,p.y),p.z,1.5);
     [...s.foes].forEach(f=>{const d=Math.hypot(f.pos.x-p.x,f.pos.z-p.z);if(d<s.splash+f.r)damage(f,s.dmg*(1-d/(s.splash+f.r)*.6),s.owner)})}}
   else{if(inBox(p.x,p.z)){dead=true;puff(p,0xffd27a,.3,.15)}
    else for(const f of s.foes){if(f.alive&&Math.hypot(f.pos.x-p.x,f.pos.z-p.z)<f.r){damage(f,s.dmg,s.owner);dead=true;puff(p,0xffb050,.45,.15);break}}}
