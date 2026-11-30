@@ -100,7 +100,28 @@ button{font:inherit;color:inherit;cursor:pointer}
 #ab{position:absolute;right:max(32px,env(safe-area-inset-right,0px));bottom:calc(190px + env(safe-area-inset-bottom,0px));width:76px;height:76px;border-radius:50%;border:2px solid var(--ink);background:rgba(245,239,224,.75);font-size:14px;font-weight:600;pointer-events:auto;touch-action:none}
 #ab.cd{opacity:.45}
 .card .ab{font-size:13px;margin-top:3px;color:var(--red)}
-#result{position:fixed;inset:0;display:grid;place-items:center;background:rgba(235,227,207,.7);padding:16px}
+#result,#story{position:fixed;inset:0;display:grid;place-items:center;background:rgba(235,227,207,.72);padding:16px;z-index:5}
+#story .box{background:var(--card);border:2px solid var(--ink);padding:22px 26px;max-width:520px;width:100%;box-shadow:6px 6px 0 var(--ink)}
+#story svg{display:block;width:100%;height:auto;max-height:150px;margin-bottom:10px}
+#story .pg{font-size:13px;color:var(--soft);display:flex;justify-content:space-between}
+#story h3{margin:4px 0 8px;font-size:24px;line-height:1.2}
+#story p{margin:0;font-size:17px;line-height:1.9;min-height:5.7em}
+#story .btns{display:flex;justify-content:flex-end;gap:10px;margin-top:16px}
+#story button{padding:9px 18px;font-size:16px;border-radius:3px;border:1.5px solid var(--ink)}
+#stNext{background:var(--ink);color:var(--card)}
+#stSkip{background:transparent}
+.fac{display:grid;grid-template-columns:42px minmax(0,1fr);gap:10px;padding:9px 0;border-bottom:1px dashed var(--line)}
+.fac svg{width:42px;height:42px}
+.fac b{font-size:15px}
+.fac small{display:block;font-size:13px;color:var(--soft)}
+.fac p{margin:3px 0 0;font-size:14px;line-height:1.55}
+.fac.unmet svg{opacity:.35}
+.fac.unmet p{color:var(--soft)}
+.lnk{background:none;border:0;padding:4px 0;color:var(--ink);text-decoration:underline;font-size:13px}
+#talk{position:absolute;left:50%;top:calc(108px + env(safe-area-inset-top,0px));transform:translateX(-50%);width:min(500px,calc(100vw - 32px));display:grid;grid-template-columns:46px minmax(0,1fr);gap:10px;align-items:center;background:var(--card);border:1.5px solid var(--ink);border-left-width:6px;padding:8px 12px;box-shadow:3px 3px 0 rgba(47,38,30,.25);opacity:0;transition:opacity .35s}
+#talk svg{width:46px;height:46px}
+#talk b{display:block;font-size:14px}
+#talk p{margin:0;font-size:16px;line-height:1.5}
 #result .box{background:var(--card);border:2px solid var(--ink);padding:24px 28px;max-width:380px;width:100%;text-align:center;box-shadow:6px 6px 0 var(--ink)}
 #result h3{margin:0;font-size:36px;line-height:1.1}
 #result p{color:var(--soft)}
@@ -116,6 +137,8 @@ button{font:inherit;color:inherit;cursor:pointer}
 #wave{top:calc(108px + env(safe-area-inset-top,0px))}
 #pcard{bottom:calc(14px + env(safe-area-inset-bottom,0px))}
 #help{display:none}
+#talk{top:calc(150px + env(safe-area-inset-top,0px))}
+#story p{font-size:16px}
 }
 </style>
 </head>
@@ -146,6 +169,7 @@ button{font:inherit;color:inherit;cursor:pointer}
   </div>
   <button id="go">組み立てて出撃 →</button>
   <div class="meta"><span>手持ちの鉄屑: <b id="mScrap">0</b></span><span>最高到達: <b id="mBest">—</b></span></div>
+  <h2><em>F</em>勢力録<span><button class="lnk" id="openStory">物語を読む</button></span></h2><div id="codex"></div>
   <p class="credit">本作は Steam のゲーム <a href="https://store.steampowered.com/app/5541720/Gutter_Scrap/" target="_blank" rel="noopener">Gutter Scrap</a> の見た目と世界観に着想を得た非公式のファン作品です。本家とその開発・販売元とは関係ありません。素材とコードはすべて独自に作ったものです。</p>
 </div>
 
@@ -155,6 +179,7 @@ button{font:inherit;color:inherit;cursor:pointer}
   <div class="card" id="ecard" hidden><div class="top"><b id="eName"></b><span id="eHpT"></span></div><div class="hp"><i id="eHp"></i></div><small class="en" id="eCode"></small></div>
   <div class="card" id="pcard"><div class="top"><b>自機</b><span id="pHpT"></span></div><div class="hp"><i id="pHp"></i></div><small class="en" id="pCode"></small><div class="ab" id="pAb" hidden></div></div>
   <div id="banner"></div>
+  <div id="talk" aria-live="polite"><span id="tkE"></span><div><b id="tkS"></b><p id="tkL"></p></div></div>
   <div id="help">WASD 移動 ・ マウス 照準 ・ クリック 射撃 ・ 右クリック/E 肩装備</div>
   <div id="stick" hidden><i></i></div>
   <button id="fire" hidden>撃つ</button>
@@ -162,6 +187,17 @@ button{font:inherit;color:inherit;cursor:pointer}
 </div>
 <div id="tags" hidden></div>
 
+<div id="story" hidden><div class="box">
+  <svg viewBox="0 0 400 140" fill="none" stroke="#2f261e" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+   <path d="M0 132H400" /><path d="M20 132V70h40v62M70 132V88h30v44M300 132V80h34v52M342 132V96h40v36" fill="url(#ht)"/>
+   <path d="M34 70V40h12v30M312 80V52h10v28"/><path d="M40 36c-6-8 4-12 0-20M317 48c6-8-4-12 0-20"/>
+   <path d="M180 132l8-86h24l8 86z" fill="url(#ht)"/><path d="M184 46h32l-4-14h-24z" fill="#f5efe0"/><circle cx="200" cy="39" r="5" fill="#e3b04b"/>
+   <path d="M200 39L120 10M200 39L280 10M200 39L110 30M200 39L290 30" stroke="#e3b04b" stroke-dasharray="4 5"/>
+   <path d="M120 132q15-14 30 0M250 132q12-10 24 0"/>
+  </svg>
+  <div class="pg"><span id="stTag"></span><span id="stPg"></span></div><h3 id="stH"></h3><p id="stText"></p>
+  <div class="btns"><button id="stSkip">閉じる</button><button id="stNext">次へ</button></div>
+ </div></div>
 <div id="result" hidden><div class="box"><h3 id="rT"></h3><p id="rP"></p><p id="rU" hidden></p><button id="rB">ガレージへ戻る</button></div></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -212,11 +248,11 @@ const hot=window.claude&&window.claude.hot;
 const boot=(d)=>{d=d||{};
 let sel=Object.assign({core:0,legs:0,arm:0,left:0,sh:0},d.sel||{});
 SLOTS.forEach(([k,l])=>{if(!(sel[k]>=0&&sel[k]<l.length))sel[k]=0});
-let scrap=d.scrap||0,best=d.best||0,unlocked=Object.assign({},d.unlocked||{});
+let scrap=d.scrap||0,best=d.best||0,unlocked=Object.assign({},d.unlocked||{}),met=Object.assign({},d.met||{}),seenIntro=!!d.seenIntro;
 const isOpen=(k,p)=>!p.cost||!!unlocked[k+':'+p.id];
 const lockedSel=()=>SLOTS.filter(([k,l])=>!isOpen(k,l[sel[k]]));
 let lastSlot='core';
-if(hot&&hot.snapshot)hot.snapshot(()=>({sel,scrap,best,unlocked}));
+if(hot&&hot.snapshot)hot.snapshot(()=>({sel,scrap,best,unlocked,met,seenIntro}));
 
 /* ---------- renderer + sketch shader ---------- */
 const canvas=$('c');
@@ -298,11 +334,12 @@ function stones(ctx,S,rows,cols,tones,offset){
 }
 
 /* ---------- mech builder ---------- */
-function buildMech(cfg,team){
+const accMats={};const accentMat=c=>accMats[c]||(accMats[c]=new THREE.MeshLambertMaterial({color:c}));
+function buildMech(cfg,team,accent){
  const co=CORES[cfg.core],lg=LEGS[cfg.legs],ar=ARMS[cfg.arm];
  const g=new THREE.Group(),body=new THREE.Group();g.add(body);
  const legs={hip:lg.hip,parts:[],kind:lg.id,phase:0};
- const flagMat=team==='enemy'?MAT.red:MAT.cream;
+ const flagMat=accent!=null?accentMat(accent):(team==='enemy'?MAT.red:MAT.cream);
  if(lg.id==='biped'){
   [-1,1].forEach(s=>{const th=new THREE.Group();th.position.set(.75*s,lg.hip,0);body.add(th);
    box(.55,1.3,.6,MAT.iron,0,-.6,0,th);cyl(.32,.32,.6,MAT.dark,0,0,0,th).rotation.z=Math.PI/2;
@@ -445,31 +482,68 @@ const keys={},mouse=new THREE.Vector2(),aimPt=new THREE.Vector3(0,0,10);
 let firing=false,touchMove={x:0,y:0};
 const isTouch=matchMedia('(pointer:coarse)').matches;
 const PILOTS=['錆びたトム','ボルト婆','煤かぶりのジョー','三番ドックの双子','釘打ちマリ','溶接工ハンス','油まみれのケイ','ナット兄弟'];
-const WAVES=[2,3,3,4,4];
+const FACTIONS={
+ wadachi:{name:'轍団',en:'Rut Riders',color:0xc9a227,css:'#b8901a',pilots:['轍団の斥候','ハンドル握りのロイ','パンク屋ミナ','排気管のトト'],
+  desc:'廃車の足回りで荒れ地を走り回る略奪団。速さがすべてで、装甲は二の次。通ったあとにはタイヤの跡しか残らない。',
+  pref:{core:[0,1],legs:[3,1],arm:[0,4],left:[0,2],sh:[0]},
+  emb:'<circle cx="30" cy="30" r="20" fill="url(#ht)"/><circle cx="30" cy="30" r="13" fill="var(--card)"/><circle cx="30" cy="30" r="4"/><path d="M30 17v26M17 30h26M21 21l18 18M39 21L21 39"/><path d="M4 54h14M22 54h14M40 54h14" stroke-dasharray="3 3"/>'},
+ baien:{name:'煤煙組',en:'Soot Syndicate',color:0x2f2a26,css:'#3a332d',pilots:['煤かぶりのジョー','火夫のガン','石炭袋のオルガ','焚き口の双子'],
+  desc:'ボイラーと火を崇める古い火夫たちの組。黒煙を吐きながら前へ出て、焼いて押し潰す。灯台炉の煙はすべて自分たちのものだと信じている。',
+  pref:{core:[2,1],legs:[0,2],arm:[3,1],left:[1,3],sh:[1,0]},
+  emb:'<rect x="20" y="26" width="20" height="28" fill="url(#ht)"/><path d="M16 54h28M24 26v-6h12v6"/><path d="M30 18c-8-4 2-8-4-14M36 16c6-4-2-8 4-12"/>'},
+ hakkou:{name:'白光会',en:'White Spark Guild',color:0xf0ece0,css:'#4f7f78',pilots:['白光会の監督官','溶接工ハンス','火花のセツ','面当てのリー'],
+  desc:'溶接工たちの職能組合。規律正しく隊列を組み、光線で装甲の継ぎ目を正確に断つ。壊れたものを直すのも、壊すのも得意。',
+  pref:{core:[1,0],legs:[4,1,0],arm:[2,4],left:[1,2],sh:[2,3]},
+  emb:'<circle cx="30" cy="30" r="9" fill="url(#ht)"/><path d="M30 6v12M30 42v12M6 30h12M42 30h12M13 13l8 8M39 39l8 8M47 13l-8 8M21 39l-8 8"/>'},
+ crown:{name:'王冠鉄工所',en:'Crown Ironworks',color:0xb08e48,css:'#9a7630',pilots:['王冠の親衛兵','鋳型番のドルフ','金床のマグダ'],
+  desc:'灯台炉を握る鉄屑王バルガの私設工場。街で最上の部品を独占し、親衛兵の機体にだけ回している。',
+  pref:{core:[3,2],legs:[2,4],arm:[1,2,0],left:[1],sh:[3,1]},
+  emb:'<circle cx="30" cy="34" r="16" fill="url(#ht)" stroke-dasharray="5 2.5"/><circle cx="30" cy="34" r="7" fill="var(--card)"/><path d="M14 16l6 8 10-12 10 12 6-8v10H14z" fill="var(--card)"/>'}};
+const FAC_ORDER=['wadachi','baien','hakkou','crown'];
+const WAVES=[
+ {fac:'wadachi',n:2,sp:'轍団の斥候',line:'工房の新入りか。タイヤの跡しか残してやらねえよ！'},
+ {fac:'baien',n:3,sp:'煤かぶりのジョー',line:'灯台炉の煙は全部うちのもんだ。焼け焦げな、見習い。'},
+ {fac:'hakkou',n:3,sp:'白光会の監督官',line:'溶接は精密作業だ。君の継ぎ目を、ひとつずつ外してあげよう。'},
+ {fac:'mix',n:4,sp:'ハンドル握りのロイ',line:'見習いひとりに三つの看板が並ぶとはな。それだけ灯りが欲しいってことさ。'},
+ {fac:'crown',n:4,boss:true,sp:'鉄屑王バルガ',line:'灯台炉はわしの王冠だ。錆びた冠でも、譲る気はないぞ。'}];
+const PROLOGUE=[
+ ['大停止','大停止から四十年。街じゅうの工場は止まり、動くものといえば、鉄屑から組み直した機械だけになった。'],
+ ['灯台炉','街に残る最後の発電炉〈灯台炉〉。その電気の取り分は、錆の円形闘技場での勝ち負けで決まる。それがこの街の、ただひとつの決まりだ。'],
+ ['四つの看板','荒れ地の略奪団〈轍団〉、火を崇める〈煤煙組〉、溶接工の組合〈白光会〉。そして灯台炉を握る鉄屑王バルガの〈王冠鉄工所〉。'],
+ ['鉄屑工房','君は鉄屑工房の見習い組立屋。親方は言った。「部品は拾え。機体は組め。勝って、灯りを持ち帰れ」']];
+const EPILOGUE=['灯りの夜','バルガの機体が崩れ落ち、闘技場に静けさが戻った。その夜、灯台炉の電気は鉄屑工房にも流れ、街外れの窓にひとつ、灯りがともった。'];
 
-function makeUnit(cfg,team,hpMul){
- const m=buildMech(cfg,team),s=spec(cfg);
+function makeUnit(cfg,team,hpMul,accent){
+ const m=buildMech(cfg,team,accent),s=spec(cfg);
  Object.assign(m,{cfg,team,spec:s,arm:ARMS[cfg.arm],la:LEFTS[cfg.left||0],sh:SHOULDERS[cfg.sh||0],acd:0,rq:0,rt:0,lcd:0,lastHit:-99,pos:new THREE.Vector3(),vel:new THREE.Vector3(),yaw:0,aim:0,cd:0,
   hp:s.hp*hpMul,max:s.hp*hpMul,alive:true,flash:0,ai:{t:0,str:1}});
  battleScene.add(m.g);return m;
 }
 function spawnWave(){
- wave++;const n=WAVES[wave-1],boss=wave===WAVES.length;
+ wave++;const W=WAVES[wave-1],n=W.n,boss=!!W.boss;
  const spots=[[-24,24],[24,24],[0,26],[-26,0],[26,0],[-24,-10],[24,-10]];
+ const pick=a=>a[(Math.random()*a.length)|0];
  for(let i=0;i<n;i++){
-  const tier=Math.min(2,Math.floor((wave-1)/2+Math.random()));
-  const cfg={core:tier,legs:(Math.random()*LEGS.length)|0,arm:(Math.random()*ARMS.length)|0,left:wave>=2?(Math.random()*LEFTS.length)|0:0,sh:wave>=3?(Math.random()*SHOULDERS.length)|0:0};
+  const fk=W.fac==='mix'?FAC_ORDER[i%3]:W.fac,F=FACTIONS[fk],pr=F.pref;met[fk]=1;
+  const cfg={core:pick(pr.core),legs:pick(pr.legs),arm:pick(pr.arm),left:wave>=2?pick(pr.left):0,sh:wave>=3?pick(pr.sh):0};
   const isBoss=boss&&i===0;if(isBoss)Object.assign(cfg,{core:3,legs:2,arm:1,left:1,sh:3});
-  const e=makeUnit(cfg,'enemy',(isBoss?1.6:.45+wave*.08));
+  const e=makeUnit(cfg,'enemy',(isBoss?1.6:.45+wave*.08),F.color);
   const sp=spots[(i+wave)%spots.length];e.pos.set(sp[0]+rnd(-2,2),0,sp[1]+rnd(-2,2));
-  e.name=isBoss?'鉄屑王バルガ':PILOTS[(Math.random()*PILOTS.length)|0];e.boss=isBoss;
+  e.name=isBoss?'鉄屑王バルガ':pick(F.pilots);e.boss=isBoss;e.fac=fk;e.facName=F.name;e.fcss=F.css;
   if(isBoss){e.g.scale.setScalar(1.3);e.r*=1.3}
-  const tag=document.createElement('div');tag.className='tag';tag.innerHTML='<i></i>';$('tags').appendChild(tag);e.tag=tag;
+  const tag=document.createElement('div');tag.className='tag';tag.innerHTML='<i></i>';tag.firstChild.style.background=F.css;$('tags').appendChild(tag);e.tag=tag;
   enemies.push(e);
  }
- banner(boss?'鉄屑王 来襲':`第${wave}波`,boss?'最後の一機を倒せ':`敵機 ${n}`);
- $('wave').textContent=`第${wave}波 / ${WAVES.length}`;
+ save();
+ const label=W.fac==='mix'?'三勢力連合':FACTIONS[W.fac].name;
+ banner(boss?'鉄屑王 来襲':`第${wave}波`,`${label} ・ 敵機 ${n}`);
+ talk(W.fac==='mix'?'wadachi':W.fac,W.sp,W.line);
+ $('wave').textContent=`第${wave}波 / ${WAVES.length} ・ ${label}`;
 }
+let talkT=0;
+function talk(fk,sp,line){const F=FACTIONS[fk],el=$('talk');
+ $('tkE').innerHTML=`<svg viewBox="0 0 60 60" fill="none" stroke="var(--ink)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${F.emb}</svg>`;
+ $('tkS').textContent=`${F.name} ・ ${sp}`;$('tkL').textContent=`「${line}」`;el.style.borderLeftColor=F.css;el.style.opacity=1;talkT=4.5}
 let bannerT=0;function banner(a,b){const el=$('banner');el.innerHTML='';el.append(a);const s=document.createElement('small');s.textContent=b;el.append(s);el.style.opacity=1;bannerT=2}
 
 const ringMat=new THREE.MeshBasicMaterial({color:0xb2452f,transparent:true,opacity:.8,side:THREE.DoubleSide});
@@ -480,7 +554,7 @@ function makeRings(){rings.clear();const r=player.arm.range;
 function startBattle(){
  [...enemies,player].forEach(m=>m&&battleScene.remove(m.g));shots.forEach(s=>battleScene.remove(s.mesh));fx.forEach(f=>battleScene.remove(f.mesh));
  enemies=[];shots=[];fx=[];$('tags').innerHTML='';wave=0;earned=0;target=null;firing=false;
- cal.innerHTML='';player=makeUnit(sel,'player',1);player.pos.set(0,0,-20);player.isPlayer=true;
+ cal.innerHTML='';talkT=0;$('talk').style.opacity=0;player=makeUnit(sel,'player',1);player.pos.set(0,0,-20);player.isPlayer=true;
  makeRings();$('pCode').textContent=player.spec.name;
  mode='battle';$('garage').hidden=true;$('title').hidden=true;$('hud').hidden=false;$('tags').hidden=false;$('result').hidden=true;
  $('stick').hidden=$('fire').hidden=!isTouch;$('ab').hidden=!(isTouch&&player.sh.id==='rocket');$('pAb').hidden=!['rocket','repair'].includes(player.sh.id);
@@ -488,8 +562,8 @@ function startBattle(){
 }
 function endBattle(win){
  mode='result';firing=false;scrap+=earned;best=Math.max(best,win?WAVES.length+1:wave);save();
- $('rT').textContent=win?'完全勝利':'大破';
- $('rP').textContent=win?`全${WAVES.length}波を突破。鉄屑 ${earned} を回収した。`:`第${wave}波で力尽きた。回収できた鉄屑は ${earned}。`;
+ $('rT').textContent=win?EPILOGUE[0]:'大破';
+ $('rP').textContent=win?`${EPILOGUE[1]}（鉄屑 ${earned} を回収）`:`第${wave}波で機体は大破した。だが部品は拾える。鉄屑 ${earned} を持ち帰り、組み直してもう一度。`;
  const cheap=SLOTS.flatMap(([k,l])=>l.filter(p=>!isOpen(k,p))).sort((a,b)=>a.cost-b.cost)[0];
  const rU=$('rU');rU.hidden=!(cheap&&scrap>=cheap.cost);if(cheap)rU.textContent=`手持ち鉄屑 ${scrap}。ガレージで新しいパーツを解放できます。`;
  $('result').hidden=false;
@@ -695,6 +769,21 @@ function drawCallouts(){
    +`<text x="${(x0+25).toFixed(1)}" y="${(y-24).toFixed(1)}">${it.name}</text><text class="en" x="${x0.toFixed(1)}" y="${(y-5).toFixed(1)}">${it.en}</text>`})});
  cal.innerHTML=out;
 }
+function renderCodex(){const el=$('codex');el.innerHTML='';
+ FAC_ORDER.forEach(k=>{const F=FACTIONS[k],m=!!met[k],w=WAVES.map((x,i)=>x.fac===k?i+1:0).filter(Boolean);
+  const d=document.createElement('div');d.className='fac'+(m?'':' unmet');
+  d.innerHTML=`<svg viewBox="0 0 60 60" fill="none" stroke="var(--ink)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${F.emb}</svg><div><b></b><small class="en"></small><p></p></div>`;
+  d.querySelector('b').textContent=m?F.name:'？？？';d.querySelector('b').style.color=m?F.css:'';
+  d.querySelector('small').textContent=`${m?F.en:'Unknown'} ・ 第${w.join('・')}波に出現`;
+  d.querySelector('p').textContent=m?F.desc:'未遭遇。闘技場で出会うと記録される。';el.appendChild(d)})}
+let stPages=PROLOGUE,stI=0,stTag='序章';
+function showStory(pages,tag){stPages=pages;stI=0;stTag=tag;$('story').hidden=false;stRender()}
+function stRender(){const [h,t]=stPages[stI];$('stTag').textContent=stTag;$('stPg').textContent=`${stI+1} / ${stPages.length}`;$('stH').textContent=h;$('stText').textContent=t;
+ $('stNext').textContent=stI<stPages.length-1?'次へ':'工房へ'}
+function stClose(){$('story').hidden=true;if(!seenIntro){seenIntro=true;save()}}
+$('stNext').onclick=()=>{if(stI<stPages.length-1){stI++;stRender()}else stClose()};
+$('stSkip').onclick=stClose;
+$('openStory').onclick=()=>showStory(PROLOGUE,'序章');
 function bar(id,v,max,txt){$('b'+id).style.width=clamp(v/max*100,0,100)+'%';$('v'+id).textContent=txt}
 function renderGarage(){
  partBtns($('p-core'),CORES,'core');partBtns($('p-legs'),LEGS,'legs');partBtns($('p-arm'),ARMS,'arm');partBtns($('p-left'),LEFTS,'left');partBtns($('p-sh'),SHOULDERS,'sh');
@@ -711,9 +800,10 @@ function renderGarage(){
   ub.onclick=()=>{if(scrap<p.cost)return;scrap-=p.cost;unlocked[k+':'+p.id]=1;save();sfx('thump');renderGarage()}}
  $('go').disabled=locked.length>0;
  $('go').textContent=locked.length?'未解放のパーツがある':'組み立てて出撃 →';
+ renderCodex();
  $('mScrap').textContent=scrap;$('mBest').textContent=best?(best>WAVES.length?'全波突破':`第${best}波`):'—';
 }
-function save(){try{localStorage.setItem('scrapSketch',JSON.stringify({sel,scrap,best,unlocked}))}catch(e){}}
+function save(){try{localStorage.setItem('scrapSketch',JSON.stringify({sel,scrap,best,unlocked,met,seenIntro}))}catch(e){}}
 
 /* ---------- HUD ---------- */
 const mini=$('mini').getContext('2d');
@@ -721,14 +811,14 @@ function drawMini(){const S=232,k=S/2/(ARENA+4),c=mini;c.clearRect(0,0,S,S);c.sa
  c.fillStyle='#e8dfc8';c.fillRect(0,0,S,S);c.translate(S/2,S/2);c.scale(-1,-1);
  c.strokeStyle='#2f261e';c.lineWidth=3;c.strokeRect(-ARENA*k,-ARENA*k,ARENA*2*k,ARENA*2*k);c.fillStyle='#9c8e74';
  obstacles.forEach(b=>{if(b.x1-b.x0<10&&b.z1-b.z0<10)c.fillRect(b.x0*k,b.z0*k,(b.x1-b.x0)*k,(b.z1-b.z0)*k)});
- c.fillStyle='#a8402c';enemies.forEach(e=>{if(e.alive){c.beginPath();c.arc(e.pos.x*k,e.pos.z*k,e.boss?7:5,0,7);c.fill()}});
+ enemies.forEach(e=>{if(e.alive){c.fillStyle=e.fcss||'#a8402c';c.beginPath();c.arc(e.pos.x*k,e.pos.z*k,e.boss?7:5,0,7);c.fill()}});
  c.save();c.translate(player.pos.x*k,player.pos.z*k);c.rotate(-player.aim);c.fillStyle='#2f261e';c.beginPath();c.moveTo(0,10);c.lineTo(-6,-6);c.lineTo(6,-6);c.fill();c.restore();c.restore()}
 function hud(){
  if(player.sh.id==='rocket'){const r=player.acd>0;$('pAb').textContent=r?`ロケット 再装填中 ${player.acd.toFixed(1)}秒`:(isTouch?'ロケット 発射可能':'ロケット 発射可能（右クリック / E）');$('ab').classList.toggle('cd',r)}
  else if(player.sh.id==='repair')$('pAb').textContent=player.hp>=player.max?'修理ボイラー 待機中':(clock-player.lastHit>2.5?'修理ボイラー 修理中':'修理ボイラー 被弾中は停止');
  $('pHp').style.width=clamp(player.hp/player.max*100,0,100)+'%';$('pHpT').textContent=`${Math.max(0,Math.ceil(player.hp))} / ${player.max|0}`;
  const t=target&&target.alive?target:null;$('ecard').hidden=!t;
- if(t){$('eName').textContent=t.name;$('eHpT').textContent=`${Math.ceil(t.hp)} / ${t.max|0}`;$('eHp').style.width=t.hp/t.max*100+'%';$('eCode').textContent=t.spec.name}
+ if(t){$('eName').textContent=t.facName?`${t.facName}｜${t.name}`:t.name;$('eHpT').textContent=`${Math.ceil(t.hp)} / ${t.max|0}`;$('eHp').style.width=t.hp/t.max*100+'%';$('eCode').textContent=t.spec.name}
  enemies.forEach(e=>{if(!e.alive)return;tmp.set(e.pos.x,e.height*e.g.scale.y+.8,e.pos.z).project(camera);
   e.tag.style.left=(tmp.x*.5+.5)*VW+'px';e.tag.style.top=(-tmp.y*.5+.5)*VH+'px';e.tag.hidden=tmp.z>1;e.tag.firstChild.style.width=e.hp/e.max*100+'%'});
  drawMini();
@@ -763,6 +853,7 @@ function step(dt){
   const cx=player.pos.x,cz=player.pos.z,sh=shake*.6;shake=Math.max(0,shake-dt*1.8);
   camera.position.set(cx+rnd(-sh,sh),14+rnd(-sh,sh),cz-15);camera.lookAt(cx,1.5,cz+5);
   if(bannerT>0){bannerT-=dt;if(bannerT<=0)$('banner').style.opacity=0}
+  if(talkT>0){talkT-=dt;if(talkT<=0)$('talk').style.opacity=0}
   hud();
  }
  for(let i=shots.length-1;i>=0;i--){const s=shots[i],p=s.mesh.position;s.life-=dt;
@@ -794,6 +885,7 @@ function frame(now){
 }
 addEventListener('resize',resize);
 rebuildPreview();renderGarage();resize();requestAnimationFrame(frame);
+if(!seenIntro)showStory(PROLOGUE,'序章');
 };
 let saved={};try{saved=JSON.parse(localStorage.getItem('scrapSketch')||'{}')||{}}catch(e){}
 if(hot&&hot.ready)hot.ready(d=>boot(d&&d.sel?d:saved));else boot((hot&&hot.data&&hot.data.sel)?hot.data:saved);
