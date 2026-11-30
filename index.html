@@ -33,6 +33,14 @@ button{font:inherit;color:inherit;cursor:pointer}
 .part small{color:var(--soft);font-size:13px}
 .part:hover{border-color:var(--ink)}
 .part[aria-pressed=true]{border-color:var(--ink);background:#fffaf0;box-shadow:3px 3px 0 var(--ink)}
+.part.locked{border-style:dashed;background:transparent}
+.part.locked b{color:var(--soft)}
+.part .cost{display:block;font-size:13px;color:var(--red)}
+.part.locked.afford .cost{font-weight:600}
+#unlock{width:100%;margin-top:8px;padding:9px;font-size:16px;font-weight:600;background:var(--red);color:var(--card);border:0;border-radius:3px}
+#unlock:disabled{background:transparent;color:var(--soft);border:1.5px dashed var(--line);cursor:default}
+#go:disabled{background:var(--line);color:var(--card);cursor:default}
+#rU{color:var(--red);font-weight:600}
 .spec{margin-top:14px;border:1.5px solid var(--ink);padding:10px 12px;background:#fffaf0}
 .spec .name{font-size:17px}
 .spec .desc{font-size:14px;color:var(--soft);margin:4px 0 8px;min-height:2.6em}
@@ -97,6 +105,7 @@ button{font:inherit;color:inherit;cursor:pointer}
     <div class="row"><span>火力</span><div class="bar"><i id="bDps"></i></div><span class="v" id="vDps"></span></div>
     <div class="row"><span>射程</span><div class="bar"><i id="bRng"></i></div><span class="v" id="vRng"></span></div>
     <div class="warn" id="sWarn"></div>
+    <button id="unlock" hidden></button>
   </div>
   <button id="go">組み立てて出撃 →</button>
   <div class="meta"><span>手持ちの鉄屑: <b id="mScrap">0</b></span><span>最高到達: <b id="mBest">—</b></span></div>
@@ -114,7 +123,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 </div>
 <div id="tags" hidden></div>
 
-<div id="result" hidden><div class="box"><h3 id="rT"></h3><p id="rP"></p><button id="rB">ガレージへ戻る</button></div></div>
+<div id="result" hidden><div class="box"><h3 id="rT"></h3><p id="rP"></p><p id="rU" hidden></p><button id="rB">ガレージへ戻る</button></div></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
@@ -126,19 +135,23 @@ const wrapA=a=>{while(a>Math.PI)a-=Math.PI*2;while(a<-Math.PI)a+=Math.PI*2;retur
 
 /* ---------- parts ---------- */
 const CORES=[
- {id:'can',name:'ドラム缶コア',en:'Tin-Can C1',hp:900,wt:30,desc:'ドラム缶を溶接しただけの軽量コア。被弾には弱い。'},
- {id:'box',name:'金庫コア',en:'Strongbox C3',hp:1400,wt:50,desc:'古い金庫を丸ごと流用。ダイヤル錠は今も開かない。'},
- {id:'boiler',name:'ボイラーコア',en:'Boiler C5',hp:2000,wt:75,desc:'蒸気ボイラー改。煙突から黒煙を吐く重装甲。'}];
+ {id:'can',name:'ドラム缶コア',en:'Tin-Can C1',hp:900,wt:30,cost:0,desc:'ドラム缶を溶接しただけの軽量コア。被弾には弱い。'},
+ {id:'box',name:'金庫コア',en:'Strongbox C3',hp:1400,wt:50,cost:150,desc:'古い金庫を丸ごと流用。ダイヤル錠は今も開かない。'},
+ {id:'boiler',name:'ボイラーコア',en:'Boiler C5',hp:2000,wt:75,cost:400,desc:'蒸気ボイラー改。煙突から黒煙を吐く重装甲。'},
+ {id:'loco',name:'機関車コア',en:'Locomotive C7',hp:2700,wt:85,cost:900,desc:'廃線の機関車を半分に切って載せた。最も硬く、最も重い。'}];
 const LEGS=[
- {id:'biped',name:'二脚',en:'Stilt L2',spd:7,cap:100,hp:200,r:1.4,hip:2.5,desc:'標準的な二脚。速さと積載の釣り合いが良い。'},
- {id:'spider',name:'四脚',en:'Crawler L4',spd:8.5,cap:85,hp:120,r:1.8,hip:1.7,desc:'蜘蛛型の多脚。軽快だが積載は控えめ。'},
- {id:'tread',name:'無限軌道',en:'Tracker T1',spd:5,cap:150,hp:500,r:1.8,hip:1.3,desc:'トラクターの足回り。遅いが何でも載る。'},
- {id:'wheel',name:'四輪',en:'Jalopy W4',spd:11,cap:70,hp:60,r:1.6,hip:1.2,desc:'廃車の車台。最速だが重い物は積めない。'}];
+ {id:'biped',name:'二脚',en:'Stilt L2',spd:7,cap:100,hp:200,cost:0,r:1.4,hip:2.5,desc:'標準的な二脚。速さと積載の釣り合いが良い。'},
+ {id:'spider',name:'四脚',en:'Crawler L4',spd:8.5,cap:85,hp:120,cost:200,r:1.8,hip:1.7,desc:'蜘蛛型の多脚。軽快だが積載は控えめ。'},
+ {id:'tread',name:'無限軌道',en:'Tracker T1',spd:5,cap:150,hp:500,cost:350,r:1.8,hip:1.3,desc:'トラクターの足回り。遅いが何でも載る。'},
+ {id:'wheel',name:'四輪',en:'Jalopy W4',spd:11,cap:70,hp:60,cost:250,r:1.6,hip:1.2,desc:'廃車の車台。最速だが重い物は積めない。'},
+ {id:'hex',name:'六脚',en:'Hexapod L6',spd:8,cap:130,hp:320,cost:800,r:1.9,hip:1.8,desc:'六本脚の重装多脚。速さと積載量を両立した上物。'}];
 const ARMS=[
- {id:'gat',name:'回転機銃',en:'Rattler G6',wt:25,dps:200,range:28,desc:'六連装の回転銃身。弾幕で削る。'},
- {id:'mortar',name:'臼砲',en:'Thumper M2',wt:35,dps:150,range:34,desc:'放物線を描く榴弾。爆風で周囲も巻き込む。'},
- {id:'beam',name:'溶接光線',en:'Welder B4',wt:30,dps:170,range:24,desc:'溶接機を改造した光線。照射し続けて焼き切る。'},
- {id:'flame',name:'火炎放射',en:'Kettle F3',wt:20,dps:280,range:10,desc:'やかん型の燃料タンク。至近距離で最強。'}];
+ {id:'gat',name:'回転機銃',en:'Rattler G6',wt:25,dps:200,cost:0,range:28,desc:'六連装の回転銃身。弾幕で削る。'},
+ {id:'mortar',name:'臼砲',en:'Thumper M2',wt:35,dps:150,cost:250,range:34,desc:'放物線を描く榴弾。爆風で周囲も巻き込む。'},
+ {id:'beam',name:'溶接光線',en:'Welder B4',wt:30,dps:170,cost:400,range:24,desc:'溶接機を改造した光線。照射し続けて焼き切る。'},
+ {id:'flame',name:'火炎放射',en:'Kettle F3',wt:20,dps:280,cost:300,range:10,desc:'やかん型の燃料タンク。至近距離で最強。'},
+ {id:'nail',name:'釘打ち散弾',en:'Nailer S8',wt:28,dps:290,cost:700,range:16,desc:'業務用の釘打ち機を束ねた散弾。中距離まで釘の雨を浴びせる。'}];
+const SLOTS=[['core',CORES],['legs',LEGS],['arm',ARMS]];
 function spec(c){
  const co=CORES[c.core],lg=LEGS[c.legs],ar=ARMS[c.arm];
  const load=co.wt+ar.wt,cap=lg.cap,over=load>cap;
@@ -148,9 +161,13 @@ function spec(c){
 
 const hot=window.claude&&window.claude.hot;
 const boot=(d)=>{d=d||{};
-let sel=Object.assign({core:1,legs:0,arm:0},d.sel||{});
-let scrap=d.scrap||0,best=d.best||0;
-if(hot&&hot.snapshot)hot.snapshot(()=>({sel,scrap,best}));
+let sel=Object.assign({core:0,legs:0,arm:0},d.sel||{});
+SLOTS.forEach(([k,l])=>{if(!(sel[k]>=0&&sel[k]<l.length))sel[k]=0});
+let scrap=d.scrap||0,best=d.best||0,unlocked=Object.assign({},d.unlocked||{});
+const isOpen=(k,p)=>!p.cost||!!unlocked[k+':'+p.id];
+const lockedSel=()=>SLOTS.filter(([k,l])=>!isOpen(k,l[sel[k]]));
+let lastSlot='core';
+if(hot&&hot.snapshot)hot.snapshot(()=>({sel,scrap,best,unlocked}));
 
 /* ---------- renderer + sketch shader ---------- */
 const canvas=$('c');
@@ -243,12 +260,14 @@ function buildMech(cfg,team){
    const kn=new THREE.Group();kn.position.y=-1.25;th.add(kn);
    cyl(.22,.3,1.2,MAT.rust,0,-.55,0,kn);box(.75,.25,1.1,MAT.dark,0,-1.15,.15,kn);
    legs.parts.push({th,kn,s});});
- }else if(lg.id==='spider'){
-  box(1.6,.5,1.6,MAT.dark,0,lg.hip,0,body);
-  [[1,1],[-1,1],[1,-1],[-1,-1]].forEach(([sx,sz],i)=>{const p=new THREE.Group();p.position.set(.7*sx,lg.hip,.7*sz);p.rotation.y=Math.atan2(sx,sz);body.add(p);
+ }else if(lg.id==='spider'||lg.id==='hex'){
+  const hex=lg.id==='hex',ang=hex?[45,90,135,-45,-90,-135]:[45,135,-45,-135];
+  box(hex?2:1.6,.55,hex?2.2:1.6,hex?MAT.olive:MAT.dark,0,lg.hip,0,body);
+  ang.forEach((a,i)=>{const r=a*Math.PI/180,p=new THREE.Group();p.position.set(Math.sin(r)*.8,lg.hip,Math.cos(r)*.8);p.rotation.y=r;body.add(p);
    const up=box(.3,.3,1.5,MAT.iron,0,.35,.65,p);up.rotation.x=-.5;
-   const lo=box(.25,1.9,.25,MAT.rust,0,-.45,1.45,p);lo.rotation.x=.25;
-   legs.parts.push({p,base:p.rotation.y,i});});
+   const lo=box(.25,lg.hip+.25,.25,hex?MAT.dark:MAT.rust,0,-.45,1.45,p);lo.rotation.x=.25;
+   if(hex)cyl(.2,.2,.3,MAT.brass,0,.5,0,p,8);
+   legs.parts.push({p,base:r,i,off:hex?(i%2)*Math.PI:((i===0||i===3)?0:Math.PI)});});
  }else if(lg.id==='tread'){
   [-1,1].forEach(s=>{box(.8,.9,3.4,MAT.dark,1.05*s,.45,0,body);
    for(let k=0;k<4;k++){const w=cyl(.33,.33,.85,MAT.iron,1.05*s,.42,-1.2+k*.8,body,10);w.rotation.z=Math.PI/2;legs.parts.push(w)}});
@@ -267,13 +286,24 @@ function buildMech(cfg,team){
   box(1.2,.12,.12,MAT.dark,0,1.6,.95,torso);box(1.6,.3,.3,MAT.glass,0,1.45,.86,torso);
   for(let i=0;i<4;i++)box(.12,.12,.06,MAT.brass,(i%2?.85:-.85),(i<2?.25:1.55),.92,torso);
   cyl(.05,.05,1.4,MAT.dark,-.6,2.4,-.5,torso,4);box(.5,.35,.03,flagMat,-.34,2.85,-.5,torso);
- }else{cw=2.6;ch=2.2;
+ }else if(co.id==='boiler'){cw=2.6;ch=2.2;
   const b=cyl(1.1,1.1,2.4,MAT.iron,0,1.1,-.1,torso,14);b.rotation.x=Math.PI/2;
   cyl(1.13,1.13,.15,MAT.brass,0,1.1,.7,torso,14).rotation.x=Math.PI/2;
   box(1.3,.5,.4,MAT.glass,0,1.5,1.05,torso);cyl(.3,.38,1.6,MAT.dark,.4,2.6,-.7,torso,8);
   cyl(.25,.25,.1,MAT.cream,-.55,1,1.15,torso,10).rotation.x=Math.PI/2;
   smoke=new THREE.Object3D();smoke.position.set(.4,3.5,-.7);torso.add(smoke);
   box(.5,.35,.03,flagMat,-.9,2.6,-.4,torso);cyl(.05,.05,1.2,MAT.dark,-.65,2.3,-.4,torso,4);
+ }else if(co.id==='loco'){cw=2.4;ch=2.3;
+  const b=cyl(.95,.95,2.6,MAT.dark,0,1,.35,torso,14);b.rotation.x=Math.PI/2;
+  [-.4,.5,1.3].forEach(z=>cyl(.99,.99,.14,MAT.brass,0,1,z,torso,14).rotation.x=Math.PI/2);
+  cyl(.7,.7,.12,MAT.iron,0,1,1.68,torso,14).rotation.x=Math.PI/2;
+  cyl(.2,.2,.1,new THREE.MeshBasicMaterial({color:0xf3d27a}),0,1.25,1.75,torso,10).rotation.x=Math.PI/2;
+  const cc=box(1.8,.5,.6,MAT.red,0,.25,1.75,torso);cc.rotation.x=.5;
+  box(2,1.9,1.3,MAT.red,0,1.15,-1.3,torso);box(2.2,.18,1.5,MAT.dark,0,2.15,-1.3,torso);
+  box(1.4,.5,.05,MAT.glass,0,1.55,-.64,torso);
+  cyl(.28,.4,1.1,MAT.dark,0,2.3,1.1,torso,8);cyl(.42,.42,.15,MAT.dark,0,2.85,1.1,torso,8);
+  smoke=new THREE.Object3D();smoke.position.set(0,3,1.1);torso.add(smoke);
+  cyl(.05,.05,1.2,MAT.dark,.8,2.8,-1.6,torso,4);box(.5,.35,.03,flagMat,1.05,3.25,-1.6,torso);
  }
  box(.9,.5,1,MAT.rust,cw/2+.35,ch*.8,0,torso).rotation.z=-.3;
  const mount=new THREE.Group();mount.position.set(-(cw/2+.5),ch*.55,0);torso.add(mount);
@@ -287,6 +317,9 @@ function buildMech(cfg,team){
  }else if(ar.id==='beam'){box(.6,.6,1,MAT.dark,0,0,0,mount);cyl(.14,.14,2.2,MAT.iron,0,0,1.3,mount,8).rotation.x=Math.PI/2;
   for(let i=0;i<3;i++)mesh(new THREE.TorusGeometry(.24,.06,6,12),MAT.brass,0,0,.7+i*.45,mount);
   cyl(.2,.12,.2,MAT.glass,0,0,2.4,mount).rotation.x=Math.PI/2;muzzle.position.set(0,0,2.5);
+ }else if(ar.id==='nail'){box(.75,.8,1.2,MAT.olive,0,0,.2,mount);box(.9,.35,1.3,MAT.iron,0,.05,1.3,mount);
+  for(let i=-1;i<=1;i++)cyl(.07,.07,.4,MAT.brass,i*.25,.05,2,mount,6).rotation.x=Math.PI/2;
+  box(.3,.9,.5,MAT.rust,0,-.6,.1,mount);cyl(.05,.05,.7,MAT.dark,0,.6,.2,mount,4);muzzle.position.set(0,.05,2.1);
  }else{cyl(.42,.42,1,MAT.red,0,0,0,mount,12).rotation.x=Math.PI/2;cyl(.42,.42,.1,MAT.dark,0,0,.5,mount,12).rotation.x=Math.PI/2;
   cyl(.08,.08,.8,MAT.brass,0,.5,0,mount,6);const n=cyl(.12,.2,1.2,MAT.iron,0,0,1.1,mount,8);n.rotation.x=Math.PI/2;muzzle.position.set(0,0,1.8);}
  mount.add(muzzle);
@@ -296,7 +329,7 @@ function animLegs(m,dt,moving,sp){
  const L=m.legs;L.phase+=dt*(moving?sp*1.1:0);const p=L.phase;
  if(L.kind==='biped'){L.parts.forEach(({th,kn,s})=>{const a=Math.sin(p+(s>0?0:Math.PI));th.rotation.x=moving?a*.55:th.rotation.x*.9;kn.rotation.x=moving?Math.max(0,-Math.cos(p+(s>0?0:Math.PI)))*.7:kn.rotation.x*.9});
   m.torso.position.y=m.legs.hip+.1+(moving?Math.abs(Math.sin(p))*.12:0);}
- else if(L.kind==='spider'){L.parts.forEach(({p:g,base,i})=>{const a=Math.sin(p*1.4+(i===0||i===3?0:Math.PI));g.rotation.y=base+(moving?a*.25:0);g.position.y=L.hip+(moving?Math.max(0,a)*.25:0)})}
+ else if(L.kind==='spider'||L.kind==='hex'){L.parts.forEach(({p:g,base,off})=>{const a=Math.sin(p*1.4+off);g.rotation.y=base+(moving?a*.25:0);g.position.y=L.hip+(moving?Math.max(0,a)*.25:0)})}
  else L.parts.forEach(w=>w.rotation.x+=dt*(moving?sp*1.6:0));
 }
 
@@ -355,8 +388,8 @@ function spawnWave(){
  const spots=[[-24,24],[24,24],[0,26],[-26,0],[26,0],[-24,-10],[24,-10]];
  for(let i=0;i<n;i++){
   const tier=Math.min(2,Math.floor((wave-1)/2+Math.random()));
-  const cfg={core:tier,legs:(Math.random()*4)|0,arm:(Math.random()*4)|0};
-  const isBoss=boss&&i===0;if(isBoss)Object.assign(cfg,{core:2,legs:2,arm:1});
+  const cfg={core:tier,legs:(Math.random()*LEGS.length)|0,arm:(Math.random()*ARMS.length)|0};
+  const isBoss=boss&&i===0;if(isBoss)Object.assign(cfg,{core:3,legs:2,arm:1});
   const e=makeUnit(cfg,'enemy',(isBoss?1.6:.45+wave*.08));
   const sp=spots[(i+wave)%spots.length];e.pos.set(sp[0]+rnd(-2,2),0,sp[1]+rnd(-2,2));
   e.name=isBoss?'鉄屑王バルガ':PILOTS[(Math.random()*PILOTS.length)|0];e.boss=isBoss;
@@ -387,6 +420,8 @@ function endBattle(win){
  mode='result';firing=false;scrap+=earned;best=Math.max(best,win?WAVES.length+1:wave);save();
  $('rT').textContent=win?'完全勝利':'大破';
  $('rP').textContent=win?`全${WAVES.length}波を突破。鉄屑 ${earned} を回収した。`:`第${wave}波で力尽きた。回収できた鉄屑は ${earned}。`;
+ const cheap=SLOTS.flatMap(([k,l])=>l.filter(p=>!isOpen(k,p))).sort((a,b)=>a.cost-b.cost)[0];
+ const rU=$('rU');rU.hidden=!(cheap&&scrap>=cheap.cost);if(cheap)rU.textContent=`手持ち鉄屑 ${scrap}。ガレージで新しいパーツを解放できます。`;
  $('result').hidden=false;
 }
 function toGarage(){mode='garage';$('result').hidden=true;$('hud').hidden=true;$('tags').hidden=true;$('garage').hidden=false;$('title').hidden=false;rebuildPreview();renderGarage();resize()}
@@ -442,6 +477,11 @@ function fire(m,dt,want,foes){
   if(r.hit)damage(r.hit,a.dps*mul*dt,m);
   if(Math.random()<.5)puff(new THREE.Vector3(r.x,tmp.y,r.z),0xffffff,.35,.12);
   if(m.isPlayer&&m.cd<=0){m.cd=.12;sfx('zap')}
+ }else if(a.id==='nail'){if(m.cd>0)return;m.cd=1/1.6;
+  for(let k=0;k<7;k++){const y=yaw+rnd(-.22,.22),sh=new THREE.Mesh(new THREE.BoxGeometry(.08,.08,.6),new THREE.MeshBasicMaterial({color:0xd9c27a}));
+   sh.position.copy(tmp);sh.rotation.y=y;battleScene.add(sh);const v=rnd(36,44);
+   shots.push({mesh:sh,vx:Math.sin(y)*v,vy:0,vz:Math.cos(y)*v,life:a.range/v,dmg:26*mul,owner:m,foes})}
+  puff(tmp,0xffd27a,.5,.12);if(m.isPlayer)sfx('thump');
  }else{
   if(m.cd<=0){m.cd=1/30;const y=yaw+rnd(-.18,.18),sp=rnd(14,18);
    puff(tmp,Math.random()<.5?0xff9a3a:0xffc45a,.35,.55,new THREE.Vector3(Math.sin(y)*sp,rnd(.5,2),Math.cos(y)*sp));
@@ -490,7 +530,7 @@ addEventListener('pointerup',()=>{drag=null;if(!isTouch)firing=false});
  const end=e=>{if(e.pointerId===id){id=null;touchMove={x:0,y:0};knob.style.transform=''}};st.addEventListener('pointerup',end);st.addEventListener('pointercancel',end);
  const fb=$('fire');fb.addEventListener('pointerdown',e=>{try{fb.setPointerCapture(e.pointerId)}catch(_){}firing=true;fb.classList.add('on');initAudio()});
  const fe=()=>{firing=false;fb.classList.remove('on')};fb.addEventListener('pointerup',fe);fb.addEventListener('pointercancel',fe);}
-$('go').onclick=()=>{initAudio();startBattle()};$('rB').onclick=toGarage;
+$('go').onclick=()=>{initAudio();if(!lockedSel().length)startBattle()};$('rB').onclick=toGarage;
 
 /* ---------- sound ---------- */
 let AC=null,NB=null;
@@ -501,19 +541,29 @@ function sfx(k){if(!AC)return;try{const P={shot:[.05,2400,'highpass',.08],thump:
 
 /* ---------- garage UI ---------- */
 let lastDesc=CORES[sel.core].desc;
-function partBtns(el,list,key){el.innerHTML='';list.forEach((p,i)=>{const b=document.createElement('button');b.className='part';b.setAttribute('aria-pressed',sel[key]===i);
+function partBtns(el,list,key){el.innerHTML='';list.forEach((p,i)=>{const b=document.createElement('button'),open=isOpen(key,p);
+ b.className='part'+(open?'':' locked'+(scrap>=p.cost?' afford':''));b.setAttribute('aria-pressed',sel[key]===i);
  const n=document.createElement('b');n.textContent=p.name;const s=document.createElement('small');s.className='en';s.textContent=p.en;b.append(n,s);
- b.onclick=()=>{sel[key]=i;lastDesc=p.desc;save();rebuildPreview();renderGarage()};el.appendChild(b)})}
+ if(!open){const c=document.createElement('small');c.className='cost';c.textContent=`未解放・鉄屑 ${p.cost}`;b.append(c)}
+ b.onclick=()=>{sel[key]=i;lastDesc=p.desc;lastSlot=key;save();rebuildPreview();renderGarage()};el.appendChild(b)})}
 function bar(id,v,max,txt){$('b'+id).style.width=clamp(v/max*100,0,100)+'%';$('v'+id).textContent=txt}
 function renderGarage(){
  partBtns($('p-core'),CORES,'core');partBtns($('p-legs'),LEGS,'legs');partBtns($('p-arm'),ARMS,'arm');
  const s=spec(sel);$('sName').textContent=s.name;$('sDesc').textContent=lastDesc;
- bar('Hp',s.hp,2500,s.hp);bar('Load',s.load,s.cap,`${s.load} / ${s.cap}`);bar('Spd',s.spd,11,s.spd.toFixed(1)+' m/s');bar('Dps',s.dps,300,s.dps+' /秒');bar('Rng',s.range,34,s.range+' m');
+ bar('Hp',s.hp,3200,s.hp);bar('Load',s.load,s.cap,`${s.load} / ${s.cap}`);bar('Spd',s.spd,11,s.spd.toFixed(1)+' m/s');bar('Dps',s.dps,300,s.dps+' /秒');bar('Rng',s.range,34,s.range+' m');
  $('bLoad').style.background=s.over?'var(--red)':'';
  $('sWarn').textContent=s.over?`過積載 +${s.load-s.cap}: 速度が落ちている`:'';
+ const locked=lockedSel(),ub=$('unlock');
+ const focus=locked.find(([k])=>k===lastSlot)||locked[0];
+ ub.hidden=!focus;
+ if(focus){const [k,l]=focus,p=l[sel[k]];ub.disabled=scrap<p.cost;
+  ub.textContent=scrap>=p.cost?`${p.name}を解放する（鉄屑 ${p.cost}）`:`${p.name}の解放には鉄屑があと ${p.cost-scrap} 必要`;
+  ub.onclick=()=>{if(scrap<p.cost)return;scrap-=p.cost;unlocked[k+':'+p.id]=1;save();sfx('thump');renderGarage()}}
+ $('go').disabled=locked.length>0;
+ $('go').textContent=locked.length?'未解放のパーツがある':'組み立てて出撃 →';
  $('mScrap').textContent=scrap;$('mBest').textContent=best?(best>WAVES.length?'全波突破':`第${best}波`):'—';
 }
-function save(){try{localStorage.setItem('scrapSketch',JSON.stringify({sel,scrap,best}))}catch(e){}}
+function save(){try{localStorage.setItem('scrapSketch',JSON.stringify({sel,scrap,best,unlocked}))}catch(e){}}
 
 /* ---------- HUD ---------- */
 const mini=$('mini').getContext('2d');
@@ -545,7 +595,7 @@ function step(dt){
  }
  if(mode==='battle'){
   if(waveTimer>0){waveTimer-=dt;if(waveTimer<=0){if(wave<WAVES.length)spawnWave();else{endBattle(true)}}}
-  else if(enemies.every(e=>!e.alive)&&player.alive){waveTimer=wave<WAVES.length?2.2:1.2;if(wave<WAVES.length)banner('撃破','次の波が来る')}
+  else if(enemies.every(e=>!e.alive)&&player.alive){const bonus=40*wave;earned+=bonus;waveTimer=wave<WAVES.length?2.2:1.2;if(wave<WAVES.length)banner('撃破',`突破ボーナス 鉄屑+${bonus}`)}
   if(player.alive){
    let mx=(keys.KeyD||keys.ArrowRight?-1:0)+(keys.KeyA||keys.ArrowLeft?1:0)-touchMove.x,mz=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0)-touchMove.y;
    if(isTouch){let best=null,bd=1e9;enemies.forEach(e=>{if(!e.alive)return;const d=e.pos.distanceTo(player.pos);if(d<bd){bd=d;best=e}});
