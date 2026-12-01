@@ -23,9 +23,21 @@
 
 ## 遊び方
 
-`index.html` をブラウザで開くだけで動きます（ビルド不要）。three.js と Web フォントを CDN から読み込むため、インターネット接続が必要です。
+- **Web で遊ぶ**：上の GitHub Pages のリンクを開くだけ
+- **手元で遊ぶ（いちばん簡単）**：`dist/scrap-sketch.html` をダブルクリック。1 ファイルにまとめた版なので、サーバーなしで動きます
+- **手元で開発する**：`index.html` は ES モジュールで書かれているため、ダブルクリック（`file://`）では動きません。ローカルサーバー経由で開いてください
 
-GitHub Pages を有効にすれば（Settings → Pages → `main` ブランチ / root）、そのまま Web で公開できます。
+```bash
+npm install
+```
+
+```bash
+npm start
+```
+
+`http://localhost:8080` で開きます。Python があれば `python -m http.server 8080` でも、VS Code なら拡張機能の Live Server でも構いません。
+
+three.js と Web フォントは CDN から読み込むため、インターネット接続が必要です（`dist/` 版は three.js を内蔵しているので、フォント以外はオフラインでも動きます）。
 
 ### 操作
 
@@ -64,10 +76,59 @@ GitHub Pages を有効にすれば（Settings → Pages → `main` ブランチ 
 
 ## 技術メモ
 
-- 単一ファイル `index.html`（HTML + CSS + JavaScript）
-- 3D 描画：[three.js](https://threejs.org/) r128
-- スケッチ調の見た目は後処理シェーダーで描画している：深度と色から輪郭線を抽出し、明るさに応じた斜線ハッチング、紙の粒、フレームごとの線の揺れを加える
+- 3D 描画：[three.js](https://threejs.org/) r128（import map で CDN から読み込み）
+- スケッチ調の見た目は後処理シェーダー（`js/render/sketchShader.js`）で描画している：深度と色から輪郭線を抽出し、明るさに応じた斜線ハッチング、紙の粒、フレームごとの線の揺れを加える
 - メカはすべてプリミティブ形状を組み合わせてコードで生成しており、外部の画像・モデル素材は使っていない
+- ビルド不要。`dist/` だけは esbuild で生成している
+
+### ファイル構成
+
+```
+index.html              画面の骨組み（HTML）
+css/style.css           見た目
+js/
+  main.js               入口：保存データの読み込みと毎フレームのループ
+  state.js              モジュール間で共有する状態（S）と保存
+  util.js               小さな汎用関数
+  input.js              キーボード・マウス・タッチ
+  data/
+    parts.js            パーツの性能と解放コスト（数値調整はここ）
+    story.js            勢力・波の構成・プロローグ・エンディング
+  render/
+    renderer.js         レンダラー・カメラ・画面サイズへの追従
+    sketchShader.js     鉛筆スケッチ風の後処理シェーダー
+    materials.js        色と、箱・円柱を置く補助関数
+  mech/
+    buildMech.js        パーツの組み合わせから機体の 3D モデルを組み立てる
+  world/
+    garageScene.js      ガレージ（ターンテーブル）
+    arena.js            闘技場と当たり判定
+  game/
+    battle.js           出撃〜結果の流れ、波の出現、自機の操作、カメラ
+    combat.js           ダメージ・射撃・左腕と肩の装備・弾の処理
+    units.js            機体の生成と移動
+    ai.js               敵機の AI
+    effects.js          爆発・煙
+    audio.js            効果音（ノイズを加工して生成）
+  ui/
+    garageUI.js         部品表・仕様書・解放・勢力録
+    icons.js            部品表の図面アイコン
+    callouts.js         3D 機体の引き出し線
+    hud.js              戦闘中の表示とミニマップ
+    story.js            プロローグの紙芝居
+tools/build.mjs         1 ファイル版（dist/）を作るスクリプト
+dist/scrap-sketch.html  1 ファイル版（生成物）
+```
+
+### 開発用コマンド
+
+| コマンド | 内容 |
+|---|---|
+| `npm start` | ローカルサーバーを起動（http://localhost:8080） |
+| `npm run build` | `dist/scrap-sketch.html` を作り直す |
+| `npm run format` | Prettier でコードを整形 |
+
+コードを変えたら `npm run build` で `dist/` も更新してください。
 
 ## 着想元
 
