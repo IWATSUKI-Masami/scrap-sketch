@@ -63,6 +63,15 @@ export function saveData() {
   return { sel, scrap, best, unlocked, met, seenIntro, seenScrapHint };
 }
 
+/** 保存データを消して、最初の状態に戻す */
+export function resetSave() {
+  applySave({ sel: { core: 0, legs: 0, arm: 0, left: 0, sh: 0 } });
+  S.lastSlot = 'core';
+  try {
+    localStorage.removeItem(KEY);
+  } catch (e) {}
+}
+
 /** ブラウザに保存する（プライベートモードなどで失敗しても止まらない） */
 export function save() {
   try {

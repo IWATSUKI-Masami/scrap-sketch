@@ -20,7 +20,7 @@ import { updateBattle } from './game/battle.js';
 import { updateShots } from './game/combat.js';
 import { updateEffects } from './game/effects.js';
 import { updateSalvage } from './game/salvage.js';
-import { renderGarage } from './ui/garageUI.js';
+import { renderGarage, initReset } from './ui/garageUI.js';
 import { drawCallouts } from './ui/callouts.js';
 import { showStory, initStory } from './ui/story.js';
 import { initInput } from './input.js';
@@ -54,6 +54,7 @@ function boot(data) {
   S.lastDesc = CORES[S.sel.core].desc;
   initInput();
   initStory();
+  initReset();
   rebuildPreview();
   renderGarage();
   resize();

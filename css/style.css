@@ -795,3 +795,38 @@ button {
   font-size: 13px;
   margin-top: 2px;
 }
+
+/* 最初からやり直す */
+.reset {
+  margin-top: 14px;
+  text-align: right;
+}
+#resetAsk {
+  text-align: left;
+  border: 1.5px dashed var(--red);
+  background: rgba(255, 250, 240, 0.92);
+  padding: 10px 12px;
+}
+#resetAsk p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.6;
+}
+#resetAsk .btns {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 8px;
+}
+#resetAsk button {
+  padding: 7px 14px;
+  font-size: 14px;
+  border-radius: 3px;
+  border: 1.5px solid var(--ink);
+  background: transparent;
+}
+#resetYes {
+  background: var(--red) !important;
+  border-color: var(--red) !important;
+  color: var(--card);
+}

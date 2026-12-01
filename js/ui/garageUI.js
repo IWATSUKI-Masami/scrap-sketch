@@ -1,12 +1,13 @@
 // ガレージの部品表パネル：パーツのカード、仕様書、解放ボタン、勢力録。
 
-import { S, save, isOpen, lockedSel } from '../state.js';
+import { S, save, isOpen, lockedSel, resetSave } from '../state.js';
 import { $, clamp } from '../util.js';
 import { CORES, LEGS, ARMS, LEFTS, SHOULDERS, SLOTS, spec } from '../data/parts.js';
-import { FACTIONS, FAC_ORDER, WAVES } from '../data/story.js';
+import { FACTIONS, FAC_ORDER, WAVES, PROLOGUE } from '../data/story.js';
 import { rebuildPreview } from '../world/garageScene.js';
 import { sfx } from '../game/audio.js';
 import { ICON, svgIcon } from './icons.js';
+import { showStory } from './story.js';
 
 /** 部品番号の頭文字（C-01, LG-02 など） */
 const PREFIX = { core: 'C', legs: 'LG', arm: 'RA', left: 'LA', sh: 'SH' };
@@ -94,6 +95,30 @@ function renderCodex() {
 function bar(id, v, max, txt) {
   $('b' + id).style.width = clamp((v / max) * 100, 0, 100) + '%';
   $('v' + id).textContent = txt;
+}
+
+/** 「最初からやり直す」：押すと確認を出し、「消して最初から」で保存データを消す */
+export function initReset() {
+  const ask = $('resetAsk'),
+    btn = $('resetBtn');
+  btn.onclick = () => {
+    ask.hidden = false;
+    btn.hidden = true;
+  };
+  $('resetNo').onclick = () => {
+    ask.hidden = true;
+    btn.hidden = false;
+  };
+  $('resetYes').onclick = () => {
+    ask.hidden = true;
+    btn.hidden = false;
+    resetSave();
+    S.lastDesc = CORES[0].desc;
+    rebuildPreview();
+    renderGarage();
+    $('garage').scrollTop = 0;
+    showStory(PROLOGUE, '序章');
+  };
 }
 
 /** ガレージのパネル全体を描き直す */
