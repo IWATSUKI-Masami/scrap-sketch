@@ -116,6 +116,7 @@ export function hud() {
   }
   $('pHp').style.width = clamp((P.hp / P.max) * 100, 0, 100) + '%';
   $('pHpT').textContent = `${Math.max(0, Math.ceil(P.hp))} / ${P.max | 0}`;
+  $('pScrap').textContent = `拾った鉄屑 ${S.earned}`;
 
   // 最後に攻撃した敵の情報
   const t = S.target && S.target.alive ? S.target : null;

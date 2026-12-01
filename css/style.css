@@ -774,3 +774,24 @@ button {
     font-size: 16px;
   }
 }
+
+/* 回収したときに浮かぶ文字 */
+.pop {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  font: 600 16px 'Klee One', sans-serif;
+  color: var(--ink);
+  white-space: nowrap;
+  text-shadow: 0 0 3px var(--paper), 0 0 6px var(--paper), 0 0 10px var(--paper);
+}
+.pop.part {
+  color: var(--teal);
+  font-size: 18px;
+}
+.pop.lost {
+  color: var(--red);
+}
+.card .sc {
+  font-size: 13px;
+  margin-top: 2px;
+}

@@ -12,6 +12,7 @@ export const S = {
   unlocked: {}, // 解放済みパーツ { 'core:box': 1, ... }
   met: {}, // 出会った勢力 { wadachi: 1, ... }
   seenIntro: false, // プロローグを読んだか
+  seenScrapHint: false, // 「鉄屑を拾え」の案内を見たか
 
   // ---- ガレージ画面 ----
   lastSlot: 'core', // 最後に触った装備枠
@@ -23,6 +24,10 @@ export const S = {
   player: null,
   enemies: [],
   shots: [], // 飛んでいる弾
+  drops: [], // 落ちている鉄屑の破片と部品箱
+  debris: [], // 被弾で外れた部品
+  pops: [], // 回収時に浮かぶ文字
+  salvaged: [], // この出撃で回収した部品の名前
   fx: [], // 爆発・煙などの演出
   wave: 0,
   waveTimer: 0, // 次の波までの待ち時間
@@ -49,12 +54,13 @@ export function applySave(d) {
   S.unlocked = { ...(d.unlocked || {}) };
   S.met = { ...(d.met || {}) };
   S.seenIntro = !!d.seenIntro;
+  S.seenScrapHint = !!d.seenScrapHint;
 }
 
 /** 保存対象だけを取り出す */
 export function saveData() {
-  const { sel, scrap, best, unlocked, met, seenIntro } = S;
-  return { sel, scrap, best, unlocked, met, seenIntro };
+  const { sel, scrap, best, unlocked, met, seenIntro, seenScrapHint } = S;
+  return { sel, scrap, best, unlocked, met, seenIntro, seenScrapHint };
 }
 
 /** ブラウザに保存する（プライベートモードなどで失敗しても止まらない） */

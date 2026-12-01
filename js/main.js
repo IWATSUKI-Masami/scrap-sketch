@@ -19,6 +19,7 @@ import { battleScene } from './world/arena.js';
 import { updateBattle } from './game/battle.js';
 import { updateShots } from './game/combat.js';
 import { updateEffects } from './game/effects.js';
+import { updateSalvage } from './game/salvage.js';
 import { renderGarage } from './ui/garageUI.js';
 import { drawCallouts } from './ui/callouts.js';
 import { showStory, initStory } from './ui/story.js';
@@ -41,6 +42,7 @@ function frame(now) {
     // 結果画面の間も、弾と爆発は最後まで動かす
     updateShots(dt);
     updateEffects(dt);
+    updateSalvage(dt);
     scene = battleScene;
   }
   render(scene, S.clock);

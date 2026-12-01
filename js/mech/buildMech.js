@@ -8,6 +8,7 @@
 //   muzzle  : 右腕の銃口（弾の発射位置）
 //   lmuzzle / saw / shMount : 左腕・肩の装備の取り付け位置
 //   coreA / legA / mount / lm : ガレージの引き出し線の基点
+//   lm / shG : 左腕・肩の装備のグループ（被弾で外れるときに丸ごと切り離す）
 
 import * as THREE from 'three';
 import { CORES, LEGS, ARMS, LEFTS, SHOULDERS } from '../data/parts.js';
@@ -149,6 +150,7 @@ export function buildMech(cfg, team, accent) {
   let lmuzzle = null,
     saw = null,
     shMount = null,
+    shG = null,
     lmG = null;
   const coreA = new THREE.Object3D();
   coreA.position.set(0, ch * 0.5, 0);
@@ -194,19 +196,22 @@ export function buildMech(cfg, team, accent) {
       }
     }
   }
+  // 肩の装備はひとまとめのグループにして、被弾で丸ごと外せるようにする
   if (sh.id !== 'none') {
+    shG = new THREE.Group();
+    torso.add(shG);
     shMount = new THREE.Object3D();
-    torso.add(shMount);
+    shG.add(shMount);
     if (sh.id === 'armor') {
       [-0.45, 0.45].forEach((x) => {
-        cyl(0.42, 0.42, 1.2, MAT.olive, x, ch * 0.55, -(cw / 2 + 0.3), torso, 12);
-        [0.25, -0.25].forEach((y) => cyl(0.44, 0.44, 0.08, MAT.dark, x, ch * 0.55 + y, -(cw / 2 + 0.3), torso, 12));
+        cyl(0.42, 0.42, 1.2, MAT.olive, x, ch * 0.55, -(cw / 2 + 0.3), shG, 12);
+        [0.25, -0.25].forEach((y) => cyl(0.44, 0.44, 0.08, MAT.dark, x, ch * 0.55 + y, -(cw / 2 + 0.3), shG, 12));
       });
       shMount.position.set(0, ch, -(cw / 2 + 0.3));
     } else if (sh.id === 'rocket') {
       const pod = new THREE.Group();
       pod.position.set(cw * 0.28, ch + 0.42, -0.2);
-      torso.add(pod);
+      shG.add(pod);
       box(1, 0.78, 0.95, MAT.red, 0, 0, 0, pod);
       box(1.05, 0.1, 1, MAT.dark, 0, 0.42, 0, pod);
       for (let i = 0; i < 4; i++)
@@ -214,10 +219,10 @@ export function buildMech(cfg, team, accent) {
           Math.PI / 2;
       shMount.position.set(cw * 0.28, ch + 0.42, 0.5);
     } else {
-      cyl(0.35, 0.35, 0.95, MAT.brass, cw * 0.28, ch + 0.48, -0.35, torso, 10);
-      cyl(0.36, 0.36, 0.1, MAT.dark, cw * 0.28, ch + 0.95, -0.35, torso, 10);
-      cyl(0.06, 0.06, 0.9, MAT.iron, cw * 0.28 - 0.3, ch + 0.5, 0.1, torso, 5).rotation.x = 0.9;
-      box(0.28, 0.28, 0.08, MAT.glass, cw * 0.28, ch + 0.5, 0.0, torso);
+      cyl(0.35, 0.35, 0.95, MAT.brass, cw * 0.28, ch + 0.48, -0.35, shG, 10);
+      cyl(0.36, 0.36, 0.1, MAT.dark, cw * 0.28, ch + 0.95, -0.35, shG, 10);
+      cyl(0.06, 0.06, 0.9, MAT.iron, cw * 0.28 - 0.3, ch + 0.5, 0.1, shG, 5).rotation.x = 0.9;
+      box(0.28, 0.28, 0.08, MAT.glass, cw * 0.28, ch + 0.5, 0.0, shG);
       shMount.position.set(cw * 0.28, ch + 1.05, -0.35);
     }
   }
@@ -285,6 +290,7 @@ export function buildMech(cfg, team, accent) {
     legA,
     mount,
     lm: lmG,
+    shG,
     r: lg.r,
     height: torso.position.y + ch,
   };

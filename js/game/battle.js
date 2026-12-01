@@ -11,6 +11,7 @@ import { rebuildPreview } from '../world/garageScene.js';
 import { makeUnit, moveUnit, separate } from './units.js';
 import { fire, aux, aimPt, clearShots } from './combat.js';
 import { clearEffects } from './effects.js';
+import { clearSalvage, collectAll } from './salvage.js';
 import { aiThink } from './ai.js';
 import { keys, mouse, isTouch } from '../input.js';
 import { banner, talk, hud, tickOverlays, hideTalk } from '../ui/hud.js';
@@ -105,6 +106,7 @@ export function startBattle() {
   [...S.enemies, S.player].forEach((m) => m && battleScene.remove(m.g));
   clearShots();
   clearEffects();
+  clearSalvage();
   Object.assign(S, { enemies: [], wave: 0, earned: 0, target: null, firing: false, talkT: 0 });
   $('tags').innerHTML = '';
   clearCallouts();
@@ -133,18 +135,23 @@ export function startBattle() {
 export function endBattle(win) {
   S.mode = 'result';
   S.firing = false;
+  // 勝てば残骸を落ち着いて拾い集められる。大破したら拾いそこねた分は失う
+  if (win) collectAll();
   S.scrap += S.earned;
   S.best = Math.max(S.best, win ? WAVES.length + 1 : S.wave);
   save();
   $('rT').textContent = win ? EPILOGUE[0] : '大破';
   $('rP').textContent = win
     ? `${EPILOGUE[1]}（鉄屑 ${S.earned} を回収）`
-    : `第${S.wave}波で機体は大破した。だが部品は拾える。鉄屑 ${S.earned} を持ち帰り、組み直してもう一度。`;
-  // 一番安い未解放パーツが買えるなら知らせる
+    : `第${S.wave}波で機体は大破した。拾えた鉄屑は ${S.earned}。部品を拾い、組み直してもう一度。`;
+  // 回収した部品と、一番安い未解放パーツが買えるかを知らせる
+  const notes = [];
+  if (S.salvaged.length) notes.push(`回収した部品：${S.salvaged.join('、')}（解放済み）`);
   const cheap = SLOTS.flatMap(([k, list]) => list.filter((p) => !isOpen(k, p))).sort((a, b) => a.cost - b.cost)[0];
+  if (cheap && S.scrap >= cheap.cost) notes.push(`手持ち鉄屑 ${S.scrap}。ガレージで新しいパーツを解放できます。`);
   const rU = $('rU');
-  rU.hidden = !(cheap && S.scrap >= cheap.cost);
-  if (cheap) rU.textContent = `手持ち鉄屑 ${S.scrap}。ガレージで新しいパーツを解放できます。`;
+  rU.hidden = !notes.length;
+  rU.textContent = notes.join('　');
   $('result').hidden = false;
 }
 

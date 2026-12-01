@@ -8,6 +8,7 @@ import { battleScene, castRay, inBox } from '../world/arena.js';
 import { boom, puff, sphereG } from './effects.js';
 import { sfx } from './audio.js';
 import { endBattle } from './battle.js';
+import { dropScrap, dropCrate, checkShed, shedAll } from './salvage.js';
 
 /** 自機の照準が地面と交わる点（battle.js が毎フレーム更新する） */
 export const aimPt = new THREE.Vector3(0, 0, 10);
@@ -31,13 +32,18 @@ export function damage(m, d, src) {
   m.hp -= d;
   m.flash = 0.08;
   if (m.team === 'enemy' && src === S.player) S.target = m;
-  if (m.hp > 0) return;
+  if (m.hp > 0) {
+    checkShed(m); // HP が減ると装備が外れる
+    return;
+  }
 
-  // 撃破
+  // 撃破：残りの装備がはじけ飛び、敵なら鉄屑と部品箱を落とす
   m.alive = false;
   boom(m.pos.x, m.height * 0.6, m.pos.z, m.boss ? 3 : 2);
+  shedAll(m);
   if (m.team === 'enemy') {
-    S.earned += m.boss ? 400 : 60 + S.wave * 20;
+    dropScrap(m.pos, m.boss ? 400 : 60 + S.wave * 20);
+    dropCrate(m);
     battleScene.remove(m.g);
     m.tag.remove();
     if (S.target === m) S.target = null;

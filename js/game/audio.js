@@ -23,6 +23,7 @@ const SOUNDS = {
   boom: [0.8, 350, 'lowpass', 0.5],
   zap: [0.1, 3000, 'bandpass', 0.05],
   flame: [0.15, 900, 'bandpass', 0.06],
+  pick: [0.06, 1800, 'bandpass', 0.12],
 };
 
 export function sfx(name) {
