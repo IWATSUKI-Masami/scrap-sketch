@@ -3,11 +3,12 @@
 import { S, save, isOpen, lockedSel, resetSave } from '../state.js';
 import { $, clamp } from '../util.js';
 import { CORES, LEGS, ARMS, LEFTS, SHOULDERS, SLOTS, spec } from '../data/parts.js';
-import { FACTIONS, FAC_ORDER, WAVES, PROLOGUE } from '../data/story.js';
+import { FACTIONS, FAC_ORDER, CHAPTERS, PROLOGUE, chaptersOf } from '../data/story.js';
 import { rebuildPreview } from '../world/garageScene.js';
 import { sfx } from '../game/audio.js';
 import { ICON, svgIcon } from './icons.js';
 import { showStory } from './story.js';
+import { renderMap } from './mapUI.js';
 
 /** 部品番号の頭文字（C-01, LG-02 など） */
 const PREFIX = { core: 'C', legs: 'LG', arm: 'RA', left: 'LA', sh: 'SH' };
@@ -80,13 +81,12 @@ function renderCodex() {
   FAC_ORDER.forEach((k) => {
     const F = FACTIONS[k],
       met = !!S.met[k];
-    const waves = WAVES.map((w, i) => (w.fac === k ? i + 1 : 0)).filter(Boolean);
     const d = document.createElement('div');
     d.className = 'fac' + (met ? '' : ' unmet');
     d.innerHTML = `${svgIcon(F.emb, 2)}<div><b></b><small class="en"></small><p></p></div>`;
     d.querySelector('b').textContent = met ? F.name : '？？？';
     d.querySelector('b').style.color = met ? F.css : '';
-    d.querySelector('small').textContent = `${met ? F.en : 'Unknown'} ・ 第${waves.join('・')}波に出現`;
+    d.querySelector('small').textContent = `${met ? F.en : 'Unknown'} ・ 第${chaptersOf(k).join('・')}章に出現`;
     d.querySelector('p').textContent = met ? F.desc : '未遭遇。闘技場で出会うと記録される。';
     el.appendChild(d);
   });
@@ -169,9 +169,13 @@ export function renderGarage() {
     };
   }
   $('go').disabled = locked.length > 0;
-  $('go').textContent = locked.length ? '未解放のパーツがある' : '組み立てて出撃 →';
+  $('go').textContent = locked.length
+    ? '未解放のパーツがある'
+    : `第${S.chapter + 1}章「${CHAPTERS[S.chapter].name}」へ出撃 →`;
 
   renderCodex();
   $('mScrap').textContent = S.scrap;
-  $('mBest').textContent = S.best ? (S.best > WAVES.length ? '全波突破' : `第${S.best}波`) : '—';
+  const won = CHAPTERS.filter((c) => S.cleared[c.id]).length;
+  $('mBest').textContent = won === CHAPTERS.length ? '全章制覇' : `${won} / ${CHAPTERS.length} 章`;
+  renderMap(renderGarage);
 }

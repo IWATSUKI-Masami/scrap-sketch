@@ -1,18 +1,19 @@
-// 出撃から結果画面までの流れ：波の出現、自機の操作、カメラ、勝敗。
+// 出撃から結果画面までの流れ：章の闘技場の準備、波の出現、自機の操作、カメラ、勝敗。
+// 1 回の出撃 = 1 章（2 波）。制覇すると次の章が開く。
 
 import * as THREE from 'three';
 import { S, save, isOpen } from '../state.js';
 import { $, rnd, pick, wrapA } from '../util.js';
 import { SLOTS } from '../data/parts.js';
-import { FACTIONS, FAC_ORDER, WAVES, EPILOGUE } from '../data/story.js';
+import { FACTIONS, FAC_ORDER, CHAPTERS, EPILOGUE } from '../data/story.js';
 import { camera, resize } from '../render/renderer.js';
-import { battleScene } from '../world/arena.js';
+import { battleScene, setArena } from '../world/arena.js';
 import { rebuildPreview } from '../world/garageScene.js';
 import { makeUnit, moveUnit, separate } from './units.js';
 import { fire, aux, aimPt, clearShots } from './combat.js';
 import { clearEffects } from './effects.js';
 import { clearSalvage, collectAll } from './salvage.js';
-import { aiThink } from './ai.js';
+import { aiThink, hideAiBeams, removeAiBeams } from './ai.js';
 import { keys, mouse, isTouch } from '../input.js';
 import { banner, talk, hud, tickOverlays, hideTalk } from '../ui/hud.js';
 import { renderGarage } from '../ui/garageUI.js';
@@ -52,10 +53,14 @@ const SPAWN_SPOTS = [
   [24, -10],
 ];
 
+const chapter = () => CHAPTERS[S.chapter];
+
 /** 次の波の敵を出す。勢力ごとの好みのパーツから機体を組む */
 function spawnWave() {
   S.wave++;
-  const W = WAVES[S.wave - 1],
+  S.level = S.chapter * 2 + S.wave; // 通算の難しさ 1〜8
+  const ch = chapter(),
+    W = ch.waves[S.wave - 1],
     boss = !!W.boss;
   for (let i = 0; i < W.n; i++) {
     const fk = W.fac === 'mix' ? FAC_ORDER[i % 3] : W.fac,
@@ -66,13 +71,13 @@ function spawnWave() {
       core: pick(pr.core),
       legs: pick(pr.legs),
       arm: pick(pr.arm),
-      left: S.wave >= 2 ? pick(pr.left) : 0, // 左腕は第 2 波から
-      sh: S.wave >= 3 ? pick(pr.sh) : 0, // 肩は第 3 波から
+      left: S.level >= 2 ? pick(pr.left) : 0, // 左腕は第 1 章の第 2 波から
+      sh: S.level >= 3 ? pick(pr.sh) : 0, // 肩は第 2 章から
     };
     const isBoss = boss && i === 0;
     if (isBoss) Object.assign(cfg, { core: 3, legs: 2, arm: 1, left: 1, sh: 3 });
-    const e = makeUnit(cfg, 'enemy', isBoss ? 1.6 : 0.45 + S.wave * 0.08, F.color);
-    const sp = SPAWN_SPOTS[(i + S.wave) % SPAWN_SPOTS.length];
+    const e = makeUnit(cfg, 'enemy', isBoss ? 1.6 : 0.45 + S.level * 0.06, F.color);
+    const sp = SPAWN_SPOTS[(i + S.level) % SPAWN_SPOTS.length];
     e.pos.set(sp[0] + rnd(-2, 2), 0, sp[1] + rnd(-2, 2));
     Object.assign(e, {
       name: isBoss ? '鉄屑王バルガ' : pick(F.pilots),
@@ -96,14 +101,22 @@ function spawnWave() {
   }
   save();
   const label = W.fac === 'mix' ? '三勢力連合' : FACTIONS[W.fac].name;
-  banner(boss ? '鉄屑王 来襲' : `第${S.wave}波`, `${label} ・ 敵機 ${W.n}`);
+  if (S.wave === 1) banner(`第${S.chapter + 1}章 ${ch.name}`, `${ch.title} ・ 敵機 ${W.n}`);
+  else banner(boss ? '鉄屑王 来襲' : `第${S.wave}波`, `${label} ・ 敵機 ${W.n}`);
   talk(W.fac === 'mix' ? 'wadachi' : W.fac, W.sp, W.line);
-  $('wave').textContent = `第${S.wave}波 / ${WAVES.length} ・ ${label}`;
+  $('wave').textContent = `第${S.chapter + 1}章 ${ch.name} ・ 第${S.wave}波 / ${ch.waves.length}`;
 }
 
 /** ガレージから出撃する */
 export function startBattle() {
-  [...S.enemies, S.player].forEach((m) => m && battleScene.remove(m.g));
+  // 前回の機体と、置き去りの光線を片付ける
+  [...S.enemies, S.player].forEach((m) => {
+    if (!m) return;
+    battleScene.remove(m.g);
+    if (m.beam) battleScene.remove(m.beam);
+    removeAiBeams(m);
+  });
+  setArena(chapter().arena);
   clearShots();
   clearEffects();
   clearSalvage();
@@ -138,14 +151,26 @@ export function endBattle(win) {
   // 勝てば残骸を落ち着いて拾い集められる。大破したら拾いそこねた分は失う
   if (win) collectAll();
   S.scrap += S.earned;
-  S.best = Math.max(S.best, win ? WAVES.length + 1 : S.wave);
-  save();
-  $('rT').textContent = win ? EPILOGUE[0] : '大破';
-  $('rP').textContent = win
-    ? `${EPILOGUE[1]}（鉄屑 ${S.earned} を回収）`
-    : `第${S.wave}波で機体は大破した。拾えた鉄屑は ${S.earned}。部品を拾い、組み直してもう一度。`;
-  // 回収した部品と、一番安い未解放パーツが買えるかを知らせる
+  const ch = chapter(),
+    last = S.chapter === CHAPTERS.length - 1;
   const notes = [];
+  if (win) {
+    const first = !S.cleared[ch.id];
+    S.cleared[ch.id] = 1;
+    $('rT').textContent = last ? EPILOGUE[0] : `${ch.name} 制覇`;
+    $('rP').textContent = `${last ? EPILOGUE[1] : ch.clear}（鉄屑 ${S.earned} を回収）`;
+    // 初めて制覇したら、次の章を選んでおく
+    if (first && !last) {
+      S.chapter++;
+      notes.push(`第${S.chapter + 1}章「${chapter().name}」への道が開いた。`);
+    }
+  } else {
+    $('rT').textContent = '大破';
+    $('rP').textContent =
+      `${ch.name}の第${S.wave}波で機体は大破した。拾えた鉄屑は ${S.earned}。部品を拾い、組み直してもう一度。`;
+  }
+  save();
+  // 回収した部品と、一番安い未解放パーツが買えるかを知らせる
   if (S.salvaged.length) notes.push(`回収した部品：${S.salvaged.join('、')}（解放済み）`);
   const cheap = SLOTS.flatMap(([k, list]) => list.filter((p) => !isOpen(k, p))).sort((a, b) => a.cost - b.cost)[0];
   if (cheap && S.scrap >= cheap.cost) notes.push(`手持ち鉄屑 ${S.scrap}。ガレージで新しいパーツを解放できます。`);
@@ -210,21 +235,25 @@ export function updateBattle(dt) {
   if (S.waveTimer > 0) {
     S.waveTimer -= dt;
     if (S.waveTimer <= 0) {
-      if (S.wave < WAVES.length) spawnWave();
+      if (S.wave < chapter().waves.length) spawnWave();
       else endBattle(true);
     }
   } else if (S.enemies.every((e) => !e.alive) && P.alive) {
-    const bonus = 40 * S.wave;
+    const more = S.wave < chapter().waves.length,
+      bonus = 40 * S.level;
     S.earned += bonus;
-    S.waveTimer = S.wave < WAVES.length ? 2.2 : 1.2;
-    if (S.wave < WAVES.length) banner('撃破', `突破ボーナス 鉄屑+${bonus}`);
+    S.waveTimer = more ? 2.2 : 1.2;
+    if (more) banner('撃破', `突破ボーナス 鉄屑+${bonus}`);
   }
 
   if (P.alive) controlPlayer(dt);
   else if (P.beam) P.beam.visible = false;
   S.enemies.forEach((e) => {
     if (e.alive) aiThink(e, dt);
-    else if (e.beam) e.beam.visible = false;
+    else {
+      if (e.beam) e.beam.visible = false;
+      hideAiBeams(e);
+    }
   });
   separate(S.enemies);
 

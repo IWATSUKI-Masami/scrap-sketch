@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { S } from '../state.js';
 import { rnd } from '../util.js';
-import { battleScene } from '../world/arena.js';
+import { battleScene, emitters } from '../world/arena.js';
 import { sfx } from './audio.js';
 
 export const sphereG = new THREE.SphereGeometry(1, 10, 8);
@@ -63,6 +63,22 @@ export function updateEffects(dt) {
       battleScene.remove(m);
       m.material.dispose();
       S.fx.splice(i, 1);
+    }
+  }
+}
+
+const SMOKE = 0x4a443e,
+  SPARK = 0xffe08a;
+
+/** 闘技場の煙突の黒煙や、溶接台・火格子の火花を出し続ける */
+export function updateEmitters(dt) {
+  for (const e of emitters) {
+    if (Math.random() > e.rate * dt) continue;
+    if (e.kind === 'smoke') {
+      const p = e.pos.clone().add(new THREE.Vector3(rnd(-0.4, 0.4), 0, rnd(-0.4, 0.4)));
+      puff(p, SMOKE, rnd(0.8, 1.3), 2.4, new THREE.Vector3(rnd(-0.5, 0.5), rnd(2, 3), rnd(-0.5, 0.5)));
+    } else {
+      puff(e.pos, SPARK, 0.16, 0.45, new THREE.Vector3(rnd(-4, 4), rnd(2, 6), rnd(-4, 4)));
     }
   }
 }

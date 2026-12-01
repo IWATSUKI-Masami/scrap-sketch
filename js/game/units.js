@@ -50,7 +50,7 @@ const tmp = new THREE.Vector3();
 /** (mx, mz) の方向へ機体を動かし、壁や障害物にめり込まないよう押し戻す */
 export function moveUnit(m, dt, mx, mz) {
   const len = Math.hypot(mx, mz),
-    sp = m.spec.spd * (m.isPlayer ? 1 : 0.75);
+    sp = m.spec.spd * (m.isPlayer ? 1 : (m.speedMul ?? 0.75)); // 敵は AI が speedMul で速さを変える
   const tx = len > 0.05 ? (mx / len) * sp * Math.min(1, len) : 0;
   const tz = len > 0.05 ? (mz / len) * sp * Math.min(1, len) : 0;
   // 急に止まらず、なめらかに加減速する

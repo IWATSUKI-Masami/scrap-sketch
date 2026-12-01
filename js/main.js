@@ -18,7 +18,7 @@ import { garageScene, rebuildPreview, updateGarage } from './world/garageScene.j
 import { battleScene } from './world/arena.js';
 import { updateBattle } from './game/battle.js';
 import { updateShots } from './game/combat.js';
-import { updateEffects } from './game/effects.js';
+import { updateEffects, updateEmitters } from './game/effects.js';
 import { updateSalvage } from './game/salvage.js';
 import { renderGarage, initReset } from './ui/garageUI.js';
 import { drawCallouts } from './ui/callouts.js';
@@ -41,6 +41,7 @@ function frame(now) {
     if (S.mode === 'battle') updateBattle(dt);
     // 結果画面の間も、弾と爆発は最後まで動かす
     updateShots(dt);
+    updateEmitters(dt);
     updateEffects(dt);
     updateSalvage(dt);
     scene = battleScene;

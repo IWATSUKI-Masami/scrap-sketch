@@ -42,7 +42,7 @@ export function damage(m, d, src) {
   boom(m.pos.x, m.height * 0.6, m.pos.z, m.boss ? 3 : 2);
   shedAll(m);
   if (m.team === 'enemy') {
-    dropScrap(m.pos, m.boss ? 400 : 60 + S.wave * 20);
+    dropScrap(m.pos, m.boss ? 400 : 50 + S.level * 15);
     dropCrate(m);
     battleScene.remove(m.g);
     m.tag.remove();

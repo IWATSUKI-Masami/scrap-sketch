@@ -830,3 +830,57 @@ button {
   border-color: var(--red) !important;
   color: var(--card);
 }
+
+/* 出撃先の地図 */
+#map {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1.5px solid var(--ink);
+  background: rgba(255, 250, 240, 0.85);
+}
+#map .node {
+  cursor: pointer;
+}
+#map .node.shut {
+  cursor: default;
+  opacity: 0.45;
+}
+#map .node:not(.shut):hover > circle {
+  stroke: var(--red);
+}
+#map .nm {
+  font: 600 13px 'Klee One', sans-serif;
+  fill: var(--ink);
+  paint-order: stroke;
+  stroke: var(--card);
+  stroke-width: 4px;
+}
+#map .q {
+  font: 600 18px 'Klee One', sans-serif;
+  fill: var(--soft);
+}
+#map .done {
+  font: 600 13px 'Klee One', sans-serif;
+  fill: var(--red);
+  paint-order: stroke;
+  stroke: var(--card);
+  stroke-width: 4px;
+}
+.chap {
+  margin-top: 8px;
+}
+.chap b {
+  display: block;
+  font-size: 17px;
+}
+.chap small {
+  display: block;
+  font-size: 13px;
+  color: var(--soft);
+}
+.chap p {
+  margin: 4px 0 0;
+  font-size: 14px;
+  line-height: 1.6;
+}

@@ -48,19 +48,88 @@ export const FACTIONS = {
 /** 勢力録に並べる順番 */
 export const FAC_ORDER = ['wadachi', 'baien', 'hakkou', 'crown'];
 
-/** 波の構成。fac:'mix' は轍団・煤煙組・白光会の連合 */
-export const WAVES = [
-  { fac: 'wadachi', n: 2, sp: '轍団の斥候', line: '工房の新入りか。タイヤの跡しか残してやらねえよ！' },
-  { fac: 'baien', n: 3, sp: '煤かぶりのジョー', line: '灯台炉の煙は全部うちのもんだ。焼け焦げな、見習い。' },
-  { fac: 'hakkou', n: 3, sp: '白光会の監督官', line: '溶接は精密作業だ。君の継ぎ目を、ひとつずつ外してあげよう。' },
+/**
+ * 章の構成。街の地図から順に挑む。前の章を制覇すると次の章が開く。
+ *   arena : 闘技場の種類（world/arena.js の ARENAS）
+ *   waves : 波の並び。fac:'mix' は轍団・煤煙組・白光会の連合、boss:true は鉄屑王バルガが出る
+ *   clear : 制覇したときの文（最終章はエンディング EPILOGUE を使う）
+ *   map   : 地図上の位置（ui/mapUI.js の SVG 座標）
+ */
+export const CHAPTERS = [
   {
-    fac: 'mix',
-    n: 4,
-    sp: 'ハンドル握りのロイ',
-    line: '見習いひとりに三つの看板が並ぶとはな。それだけ灯りが欲しいってことさ。',
+    id: 'junk',
+    arena: 'junk',
+    fac: 'wadachi',
+    name: '廃車置き場',
+    title: '轍団の縄張り',
+    map: [48, 126],
+    desc: '街の西、錆びた車が山と積まれた荒れ地。轍団はここを根城に、全速で走り抜けながら通りがかりの機体を削っていく。',
+    waves: [
+      { fac: 'wadachi', n: 2, sp: '轍団の斥候', line: '工房の新入りか。タイヤの跡しか残してやらねえよ！' },
+      { fac: 'wadachi', n: 3, sp: 'ハンドル握りのロイ', line: 'うちの斥候をやったのはお前か。全速で轢いてやる！' },
+    ],
+    clear: '轍団は散り散りに逃げていった。廃車の山の向こうに、煤けた煙突の街が見える。',
   },
-  { fac: 'crown', n: 4, boss: true, sp: '鉄屑王バルガ', line: '灯台炉はわしの王冠だ。錆びた冠でも、譲る気はないぞ。' },
+  {
+    id: 'boiler',
+    arena: 'boiler',
+    fac: 'baien',
+    name: 'ボイラー街',
+    title: '煤煙組の火床',
+    map: [128, 72],
+    desc: '無数の煙突が黒煙を吐く工場街。煤煙組の火夫たちは決して退かず、重い機体で正面から押し潰しにくる。',
+    waves: [
+      { fac: 'baien', n: 2, sp: '火夫のガン', line: '炉の前に立つなら、焼かれる覚悟をしてきな。' },
+      { fac: 'baien', n: 3, sp: '煤かぶりのジョー', line: '灯台炉の煙は全部うちのもんだ。焼け焦げな、見習い。' },
+    ],
+    clear: '煤煙組の火床が静まった。灰の舞う通りの先で、青白い溶接の光が瞬いている。',
+  },
+  {
+    id: 'works',
+    arena: 'works',
+    fac: 'hakkou',
+    name: '溶接工場',
+    title: '白光会の作業場',
+    map: [212, 122],
+    desc: '鉄骨が林立する組立工場。白光会の溶接工は横一列の隊列を崩さず、壊れた仲間をその場で溶接して直してしまう。',
+    waves: [
+      { fac: 'hakkou', n: 3, sp: '面当てのリー', line: '作業中だ。邪魔をするなら、君も部品に戻してあげよう。' },
+      { fac: 'hakkou', n: 3, sp: '白光会の監督官', line: '溶接は精密作業だ。君の継ぎ目を、ひとつずつ外してあげよう。' },
+    ],
+    clear: '白光会は道具を置き、道を空けた。その先に、灯台炉を抱く王冠鉄工所がそびえている。',
+  },
+  {
+    id: 'crown',
+    arena: 'crown',
+    fac: 'crown',
+    name: '王冠鉄工所',
+    title: '鉄屑王の闘技場',
+    map: [278, 58],
+    desc: '灯台炉のふもとに築かれた円形闘技場。鉄屑王バルガの親衛兵は、身を挺して王を守る。',
+    waves: [
+      {
+        fac: 'mix',
+        n: 4,
+        sp: 'ハンドル握りのロイ',
+        line: '見習いひとりに三つの看板が並ぶとはな。それだけ灯りが欲しいってことさ。',
+      },
+      {
+        fac: 'crown',
+        n: 4,
+        boss: true,
+        sp: '鉄屑王バルガ',
+        line: '灯台炉はわしの王冠だ。錆びた冠でも、譲る気はないぞ。',
+      },
+    ],
+    clear: null,
+  },
 ];
+
+/** 勢力 k が出てくる章の番号（1 始まり） */
+export const chaptersOf = (k) =>
+  CHAPTERS.map((c, i) => (c.waves.some((w) => w.fac === k || (w.fac === 'mix' && k !== 'crown')) ? i + 1 : 0)).filter(
+    Boolean,
+  );
 
 /** プロローグ（[見出し, 本文] の配列） */
 export const PROLOGUE = [
